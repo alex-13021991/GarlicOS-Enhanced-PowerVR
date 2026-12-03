@@ -1,5 +1,5 @@
 AC_PREREQ(2.50)
-AC_INIT(fatresize, 1.1.0, [mouse@ya.ru])
+AC_INIT(fatresize, 1.1.0-native.1, [mouse@ya.ru])
 
 AM_INIT_AUTOMAKE
 AM_CONFIG_HEADER(config.h)

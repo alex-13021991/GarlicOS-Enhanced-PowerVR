@@ -458,8 +458,6 @@ int main(int argc, char **argv) {
   PedPartition *part;
   PedTimer *timer = NULL;
 
-  char *old_str;
-  char *def_str;
   PedFileSystem *fs;
   PedSector start, end;
   PedGeometry part_geom;
@@ -629,20 +627,26 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  end = part_geom.start + opts.size / dev->sector_size;
-  printd(3, "ped_unit_parse(%llu)\n", end);
-  old_str = ped_unit_format(dev, part_geom.end);
-  def_str = ped_unit_format(dev, end);
-  if (!strcmp(old_str, def_str)) {
-    range_end = ped_geometry_new(dev, part_geom.end, 1);
-    if (!range_end) {
-      return 1;
-    }
-  } else if (!ped_unit_parse(def_str, dev, &end, &range_end)) {
+  /* RG35XX Native: exact sector geometry */
+  if (opts.size <= 0 ||
+      opts.size % dev->sector_size != 0 ||
+      opts.size / dev->sector_size >
+          dev->length - part_geom.start) {
+    fprintf(stderr, "Invalid exact volume size\n");
     return 1;
   }
-  free(old_str);
-  free(def_str);
+
+  end = part_geom.start +
+        opts.size / dev->sector_size - 1;
+
+  range_end = ped_geometry_new(dev, end, 1);
+  if (!range_end) {
+    return 1;
+  }
+
+  printf("Native: exact end=%lld, sectors=%lld\n",
+         (long long)end,
+         (long long)(end - start + 1));
 
   printd(3, "ped_geometry_duplicate()\n");
   old_geom = ped_geometry_duplicate(&part_geom);
@@ -655,8 +659,7 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  printd(3, "snap_to_boundaries()\n");
-  snap_to_boundaries(&new_geom, &part_geom, disk, range_start, range_end);
+  /* RG35XX Native: boundary snapping disabled */
 
   printd(3, "ped_file_system_open()\n");
   fs = ped_file_system_open(&part->geom);
@@ -682,6 +685,25 @@ int main(int argc, char **argv) {
       ped_constraint_destroy(constraint);
       return 1;
     }
+  }
+
+  /* RG35XX Native: verify final partition geometry */
+  if (opts.pnum > 0) {
+    printf("Native: GPT start=%lld, end=%lld, sectors=%lld\n",
+           (long long)part->geom.start,
+           (long long)part->geom.end,
+           (long long)part->geom.length);
+
+    if (part->geom.start != new_geom.start ||
+        part->geom.end != new_geom.end ||
+        part->geom.length != new_geom.length) {
+      fprintf(stderr, "Native: geometry mismatch; aborting\n");
+      ped_file_system_close(fs);
+      ped_constraint_destroy(constraint);
+      return 1;
+    }
+
+    memcpy(&new_geom, &part->geom, sizeof(PedGeometry));
   }
 
   printd(1, "Resizing file system.\n");

@@ -8,3 +8,9 @@ compile
 fatresize
 fatresize-fatresize.o
 stamp-h1
+
+# RG35XX build artifacts
+/dist/
+/autom4te.cache/
+*~
+*.bak
