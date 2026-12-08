@@ -89,3 +89,24 @@ python3 tests/smoke.py "$HOME/RG35XX/RG35XX-FirmWare/GarlicOS-Enhanced/rootfs" \
 Тестовый адаптер в готовое приложение не входит. При проверке конечного ELF он перенаправляет только обращения к /mnt/mmc/CFW в временную тестовую папку и подаёт нажатие выхода.
 Результаты и ограничения: [VALIDATION.md](VALIDATION.md).
 Переиспользование языкового модуля: [docs/language-module.md](docs/language-module.md).
+
+## Display compatibility / Совместимость дисплея
+
+### English
+
+The launcher explicitly uses native SDL 1.2 with the fbcon
+video driver and software rendering. This resolves display
+corruption after exiting RetroArch and Jazz2 PowerVR.
+
+The SDL12-compat layer, SDL2 and PowerVR are not required
+for this application.
+
+### Русский
+
+Скрипт запуска принудительно использует нативную SDL 1.2
+с видеодрайвером fbcon и программной отрисовкой.
+Это устраняет искажения изображения после выхода
+из RetroArch и Jazz2 PowerVR.
+
+Слой SDL12-compat, SDL2 и PowerVR для работы данного
+приложения не требуются.
