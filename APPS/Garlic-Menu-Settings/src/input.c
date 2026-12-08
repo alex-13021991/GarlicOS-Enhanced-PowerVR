@@ -42,7 +42,7 @@ void input_init(void) {
         int fd=open(path,O_RDONLY|O_NONBLOCK|O_CLOEXEC);
         if (fd<0) continue;
         if (ioctl(fd,EVIOCGNAME(sizeof name),name)>=0 && !strcmp(name,"RG35XX Gamepad")) {
-            if (!ioctl(fd,EVIOCGRAB,1)) { pad=fd; return; }
+            pad=fd; return;
         }
         close(fd);
     }
@@ -76,5 +76,5 @@ void input_pump(void) {
     }
 }
 void input_close(void) {
-    if (pad>=0) { ioctl(pad,EVIOCGRAB,0); close(pad); pad=-1; }
+    if (pad>=0) { close(pad); pad=-1; }
 }

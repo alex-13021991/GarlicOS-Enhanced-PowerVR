@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <sys/types.h>
 static struct input_event pending[32];
-static int n_pending,at,n_events,closed,grabbed;
+static int n_pending,at,n_events,closed;
 static SDL_Event events[128];
 static Uint32 ticks;
 static int fake_open(const char *path,int flags,...) { (void)flags; return !strcmp(path,"/dev/input/event1") ? 42 : -1; }
@@ -17,7 +17,6 @@ static int fake_ioctl(int fd,unsigned long request,...) {
     assert(fd==42);
     va_list ap; va_start(ap,request);
     if (request==EVIOCGNAME(128)) strcpy(va_arg(ap,char *),"RG35XX Gamepad");
-    else if (request==EVIOCGRAB) grabbed=va_arg(ap,int);
     else assert(0);
     va_end(ap); return 0;
 }
@@ -42,7 +41,7 @@ static void push(unsigned type,unsigned code,int value) {
     pending[n_pending++]=(struct input_event){.type=type,.code=code,.value=value};
 }
 int main(void) {
-    input_init(); assert(grabbed);
+    input_init();
     const unsigned codes[]={0x130,0x131,0x133,0x134,0x136,0x137};
     const SDLKey expected[]={SDLK_RETURN,SDLK_ESCAPE,SDLK_x,SDLK_y,SDLK_PAGEUP,SDLK_PAGEDOWN};
     for (int i=0;i<6;i++) { push(EV_KEY,codes[i],1); push(EV_KEY,codes[i],0); }
@@ -66,7 +65,7 @@ int main(void) {
     push(EV_KEY,0x130,1); input_pump(); int count=n_events;
     ticks=5000; input_pump(); assert(n_events==count); /* Never repeat A/B/X/Y. */
     push(EV_KEY,0x130,0); input_pump();
-    input_close(); assert(!grabbed && closed==1);
+    input_close(); assert(closed==1);
     puts("PASS: ARM evdev buttons, axes, repeat timing, single-shot actions and release");
     return 0;
 }
