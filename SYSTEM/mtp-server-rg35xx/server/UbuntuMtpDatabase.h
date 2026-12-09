@@ -64,7 +64,7 @@ private:
         size_t object_size;
         std::string display_name;
         std::string path;
-        int watch_fd;
+        int watch_fd = -1;
         std::time_t last_modified;
     };
 
@@ -372,10 +372,16 @@ public:
 
     virtual void removeStorage(MtpStorageID storage)
     {
-        // remove all database entries corresponding to said storage.
-        BOOST_FOREACH(MtpObjectHandle i, db | boost::adaptors::map_keys) {
-            if (db.at(i).storage_id == storage)
-                db.erase(i);
+        for (auto it = db.begin(); it != db.end();) {
+            if (it->second.storage_id == storage) {
+                if (it->second.object_format == MTP_FORMAT_ASSOCIATION &&
+                    it->second.watch_fd >= 0)
+                    inotify_rm_watch(inotify_fd, it->second.watch_fd);
+
+                it = db.erase(it);
+            } else {
+                ++it;
+            }
         }
     }
 
@@ -1014,38 +1020,52 @@ public:
 
     virtual MtpResponseCode deleteFile(MtpObjectHandle handle)
     {
-        size_t orig_size = db.size();
-        size_t new_size;
-
         VLOG(2) << __PRETTY_FUNCTION__ << " handle: " << handle;
 
         if (handle == 0 || handle == MTP_PARENT_ROOT)
             return MTP_RESPONSE_INVALID_OBJECT_HANDLE;
 
-        try {
-            if (db.at(handle).object_format == MTP_FORMAT_ASSOCIATION)
-                inotify_rm_watch(inotify_fd, db.at(handle).watch_fd);
+        auto root = db.find(handle);
 
-            new_size = db.erase(handle);
+        if (root == db.end())
+            return MTP_RESPONSE_INVALID_OBJECT_HANDLE;
 
-            if (orig_size > new_size) {
-                /* Recursively remove children object from the DB as well.
-                 * we can safely ignore failures here, since the objects
-                 * would not be reachable anyway.
-                 */
-                BOOST_FOREACH(MtpObjectHandle i, db | boost::adaptors::map_keys) {
-                    if (db.at(i).parent == handle)
-                        db.erase(i);
-                }
+        // Never delete the storage root.
+        if (root->second.parent == MTP_PARENT_ROOT)
+            return MTP_RESPONSE_ACCESS_DENIED;
 
-                return MTP_RESPONSE_OK;
-            }
-            else
-                return MTP_RESPONSE_GENERAL_ERROR;
+        // Build a parent-child index before removing entries.
+        std::multimap<MtpObjectHandle, MtpObjectHandle> children;
+
+        for (const auto& entry : db)
+            children.emplace(entry.second.parent, entry.first);
+
+        std::vector<MtpObjectHandle> pending;
+        pending.push_back(handle);
+
+        while (!pending.empty()) {
+            MtpObjectHandle current = pending.back();
+            pending.pop_back();
+
+            auto it = db.find(current);
+
+            if (it == db.end())
+                continue;
+
+            auto range = children.equal_range(current);
+
+            for (auto child = range.first;
+                 child != range.second; ++child)
+                pending.push_back(child->second);
+
+            if (it->second.object_format == MTP_FORMAT_ASSOCIATION &&
+                it->second.watch_fd >= 0)
+                inotify_rm_watch(inotify_fd, it->second.watch_fd);
+
+            db.erase(it);
         }
-        catch (...) {
-            return MTP_RESPONSE_GENERAL_ERROR;
-        }
+
+        return MTP_RESPONSE_OK;
     }
 
     virtual MtpResponseCode moveFile(MtpObjectHandle handle, MtpObjectHandle new_parent)
