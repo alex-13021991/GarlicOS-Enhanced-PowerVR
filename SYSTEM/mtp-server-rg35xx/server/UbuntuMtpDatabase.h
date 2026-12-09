@@ -113,6 +113,12 @@ private:
     
     void add_file_entry(path p, MtpObjectHandle parent, MtpStorageID storage)
     {
+        // Hide Windows system directory from MTP storage roots.
+        if (parent == 0 &&
+            boost::iequals(p.filename().string(), "System Volume Information") &&
+            is_directory(p))
+            return;
+
         MtpObjectHandle handle = counter;
         DbEntry entry;
 
