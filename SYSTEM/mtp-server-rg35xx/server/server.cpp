@@ -234,7 +234,7 @@ public:
                     LOG(WARNING) << "Unable to parse " << entry_base << "_NAME";
                 }
                 const char* env_entry_removable = std::getenv((entry_base + "_REMOVABLE").c_str());
-                bool removable = env_entry_removable && !strncmp(env_entry_removable, "0", 1);
+                bool removable = env_entry_removable && !strncmp(env_entry_removable, "1", 1);
                 add_storage(env_entry_path, entry_name.c_str(), removable);
             }
         }
