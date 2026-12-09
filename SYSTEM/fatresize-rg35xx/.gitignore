@@ -1,0 +1,16 @@
+.deps
+autom4te.cache
+Makefile
+config.h
+config.log
+config.status
+compile
+fatresize
+fatresize-fatresize.o
+stamp-h1
+
+# RG35XX build artifacts
+/dist/
+/autom4te.cache/
+*~
+*.bak
