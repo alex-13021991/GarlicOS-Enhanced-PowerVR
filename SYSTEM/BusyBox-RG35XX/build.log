@@ -1,0 +1,52 @@
+  SPLIT   include/autoconf.h -> include/config/*
+  GEN     include/bbconfigopts.h
+  GEN     include/common_bufsiz.h
+  GEN     include/embedded_scripts.h
+  HOSTCC  applets/usage
+  HOSTCC  applets/applet_tables
+applets/usage.c: In function ‘main’:
+applets/usage.c:52:17: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+   52 |                 write(STDOUT_FILENO, usage_array[i].usage, strlen(usage_array[i].usage) + 1);
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  GEN     include/usage_compressed.h
+  GEN     include/applet_tables.h include/NUM_APPLETS.h
+  GEN     include/applet_tables.h include/NUM_APPLETS.h
+  HOSTCC  applets/usage_pod
+  CC      applets/applets.o
+  LD      applets/built-in.o
+  DOC     busybox.pod
+  DOC     BusyBox.txt
+  DOC     busybox.1
+Can't locate strict.pm in @INC (you may need to install the strict module) (@INC contains: /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/site_perl/5.36.1/x86_64-linux /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/site_perl/5.36.1 /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/5.36.1/x86_64-linux /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/5.36.1) at /home/alex/RG35XX/RG35XX-SDK/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/pod2text line 13.
+BEGIN failed--compilation aborted at /home/alex/RG35XX/RG35XX-SDK/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/pod2text line 13.
+Can't locate strict.pm in @INC (you may need to install the strict module) (@INC contains: /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/site_perl/5.36.1/x86_64-linux /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/site_perl/5.36.1 /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/5.36.1/x86_64-linux /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/5.36.1) at /home/alex/RG35XX/RG35XX-SDK/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/pod2man line 12.
+BEGIN failed--compilation aborted at /home/alex/RG35XX/RG35XX-SDK/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/pod2man line 12.
+Can't locate Pod/Html.pm in @INC (you may need to install the Pod::Html module) (@INC contains: /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/site_perl/5.36.1/x86_64-linux /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/site_perl/5.36.1 /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/5.36.1/x86_64-linux /opt/cdata/rg35xx/upstream/develop/batocera.linux/buildroot/output/host/lib/perl5/5.36.1) at /home/alex/RG35XX/RG35XX-SDK/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/pod2html line 223.
+BEGIN failed--compilation aborted at /home/alex/RG35XX/RG35XX-SDK/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/pod2html line 223.
+make: [/home/alex/RG35XX/RG35XX-System/busybox-1.36.1/Makefile.custom:159: docs/BusyBox.txt] Ошибка 2 (игнорирование)
+make: [/home/alex/RG35XX/RG35XX-System/busybox-1.36.1/Makefile.custom:164: docs/busybox.1] Ошибка 2 (игнорирование)
+make: [/home/alex/RG35XX/RG35XX-System/busybox-1.36.1/Makefile.custom:174: docs/busybox.net/BusyBox.html] Ошибка 2 (игнорирование)
+  DOC     BusyBox.html
+  CC      archival/ar.o
+  CC      archival/bbunzip.o
+  CC      klibc-utils/nuke.o
+  CC      archival/lzop.o
+  AR      klibc-utils/lib.a
+  CC      shell/ash.o
+  CC      shell/hush.o
+  CC      libbb/appletlib.o
+  AR      archival/lib.a
+  CC      libbb/lineedit.o
+  CC      libbb/vfork_daemon_rexec.o
+  AR      libbb/lib.a
+  AR      shell/lib.a
+  LINK    busybox_unstripped
+Static linking against glibc, can't use --gc-sections
+Trying libraries: crypt m resolv rt
+ Library crypt is not needed, excluding it
+ Library m is needed, can't exclude it (yet)
+ Library resolv is needed, can't exclude it (yet)
+ Library rt is not needed, excluding it
+ Library m is needed, can't exclude it (yet)
+ Library resolv is needed, can't exclude it (yet)
+Final link with: m resolv
