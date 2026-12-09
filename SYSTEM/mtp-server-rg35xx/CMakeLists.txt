@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 2.8)
 include(FindPkgConfig)
 include(GNUInstallDirs)
 
-set(Boost_USE_STATIC_LIBS   ON)
+option(Boost_USE_STATIC_LIBS "Use static Boost libraries" ON)
 add_definitions(-DBOOST_ERROR_CODE_HEADER_ONLY)
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11")

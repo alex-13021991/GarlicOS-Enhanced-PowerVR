@@ -1,3 +1,7 @@
+find_package(Intl REQUIRED)
+
+find_package(Intl REQUIRED)
+
 add_definitions(-DMTP_DEVICE -DMTP_HOST)
 
 add_executable(
@@ -11,7 +15,7 @@ target_link_libraries(
     mtp-server
     mtpserver
     usbhost
-    intl
+    ${Intl_LIBRARIES}
     ${Boost_LIBRARIES}
     ${Boost_thread_LIBRARIES}
     ${Boost_system_LIBRARIES}
