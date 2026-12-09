@@ -29,6 +29,7 @@ class MtpObjectInfo;
 class MtpDatabase {
 public:
     virtual ~MtpDatabase() {}
+    virtual void processFilesystemEvents() {}
 
     // called to add a path to include in the database.
     virtual void                    addStoragePath(const MtpString& path,

@@ -201,6 +201,9 @@ void MtpServer::run() {
             mData.reset();
         }
 
+        if (operation != MTP_OPERATION_SEND_OBJECT)
+            mDatabase->processFilesystemEvents();
+
         if (handleRequest()) {
             if (!dataIn && mData.hasData()) {
                 mData.setOperationCode(operation);

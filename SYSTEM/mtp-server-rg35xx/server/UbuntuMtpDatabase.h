@@ -35,6 +35,9 @@
 #include <tuple>
 #include <exception>
 #include <sys/inotify.h>
+#include <unistd.h>
+#include <cerrno>
+#include <stdexcept>
 
 #include <boost/thread.hpp>
 #include <boost/asio.hpp>
@@ -68,7 +71,6 @@ private:
         std::time_t last_modified;
     };
 
-    MtpServer* local_server;
     uint32_t counter;
     std::map<MtpObjectHandle, DbEntry> db;
     std::map<std::string, MtpObjectFormat> formats = boost::assign::map_list_of
@@ -83,13 +85,6 @@ private:
         (".aac", MTP_FORMAT_AAC)
         (".flac", MTP_FORMAT_FLAC);
 
-    boost::thread notifier_thread;
-    boost::thread io_service_thread;
-
-    asio::io_service io_svc;
-    asio::io_service::work work;
-    asio::posix::stream_descriptor stream_desc;
-    asio::streambuf buf;
     int inotify_fd;
 
     MtpObjectFormat guess_object_format(std::string extension)
@@ -112,7 +107,7 @@ private:
     {
         return inotify_add_watch(inotify_fd,
                                  p.string().c_str(),
-                                 IN_MODIFY | IN_CREATE | IN_DELETE);
+                                 IN_CLOSE_WRITE | IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO);
     }
 
     
@@ -135,8 +130,6 @@ private:
 
             db.insert( std::pair<MtpObjectHandle, DbEntry>(handle, entry) );
 
-            if (local_server)
-                local_server->sendObjectAdded(handle);
 
             parse_directory (p, handle, storage);
         } else {
@@ -153,8 +146,6 @@ private:
 
                 db.insert( std::pair<MtpObjectHandle, DbEntry>(handle, entry) );
 
-                if (local_server)
-                    local_server->sendObjectAdded(handle);
 
             } catch (const filesystem_error& ex) {
                 PLOG(WARNING) << "There was an error reading file properties";
@@ -231,135 +222,86 @@ private:
 
     }
 
-    void read_more_notify()
+public:
+    UbuntuMtpDatabase() : counter(1)
     {
-        stream_desc.async_read_some(buf.prepare(buf.max_size()),
-                                    boost::bind(&UbuntuMtpDatabase::inotify_handler,
-                                                this,
-                                                asio::placeholders::error,
-                                                asio::placeholders::bytes_transferred));
+        inotify_fd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+        if (inotify_fd < 0)
+            throw std::runtime_error("inotify_init1 failed");
     }
 
-    void inotify_handler(const boost::system::error_code&,
-                        std::size_t transferred)
+    virtual ~UbuntuMtpDatabase()
     {
-        size_t processed = 0;
-     
-        while(transferred - processed >= sizeof(inotify_event))
-        {
-            const char* cdata = processed + asio::buffer_cast<const char*>(buf.data());
-            const inotify_event* ievent = reinterpret_cast<const inotify_event*>(cdata);
-            MtpObjectHandle parent;
-            path p;
-     
-            processed += sizeof(inotify_event) + ievent->len;
-     
-            BOOST_FOREACH(MtpObjectHandle i, db | boost::adaptors::map_keys) {
-                if (db.at(i).watch_fd == ievent->wd) {
-                    parent = i;
-                    break;
+        close(inotify_fd);
+    }
+
+    // Process filesystem events on the MTP request thread only.
+    virtual void processFilesystemEvents() override
+    {
+        alignas(inotify_event) char buffer[16384];
+        for (int batch = 0; batch < 64; ++batch) {
+            ssize_t n = read(inotify_fd, buffer, sizeof(buffer));
+            if (n < 0) {
+                if (errno == EINTR) continue;
+                if (errno == EAGAIN || errno == EWOULDBLOCK) return;
+                throw std::runtime_error("inotify read failed");
+            }
+            if (n == 0) return;
+
+            for (size_t pos = 0; pos + sizeof(inotify_event) <= size_t(n);) {
+                const auto* e = reinterpret_cast<const inotify_event*>(buffer + pos);
+                size_t len = sizeof(inotify_event) + e->len;
+                if (len > size_t(n) - pos)
+                    throw std::runtime_error("Invalid inotify event");
+                pos += len;
+
+                if (e->mask & IN_Q_OVERFLOW)
+                    throw std::runtime_error("inotify queue overflow; restart required");
+                if (!e->len || (e->mask & IN_IGNORED)) continue;
+
+                auto parent = db.end();
+                for (auto it = db.begin(); it != db.end(); ++it) {
+                    if (it->second.watch_fd == e->wd &&
+                        it->second.object_format == MTP_FORMAT_ASSOCIATION) {
+                        parent = it;
+                        break;
+                    }
                 }
-            }
+                if (parent == db.end()) continue;
 
-            try {
-                p = path(db.at(parent).path + "/" + ievent->name);
-            } catch (...) {
-                PLOG(WARNING) << "Could not find parent for event " << ievent->name;
-                continue;
-            }
+                path p = path(parent->second.path) / e->name;
+                auto object = db.end();
+                for (auto it = db.begin(); it != db.end(); ++it) {
+                    if (it->second.path == p.string()) {
+                        object = it;
+                        break;
+                    }
+                }
 
-            if(ievent->len > 0 && ievent->mask & IN_MODIFY)
-            {
-                VLOG(2) << __PRETTY_FUNCTION__ << ": file modified: " << p.string();
-                BOOST_FOREACH(MtpObjectHandle i, db | boost::adaptors::map_keys) {
-                    if (db.at(i).path == p.string()) {
+                boost::system::error_code ec;
+                bool present = exists(p, ec);
+                if (ec) continue;
+                if (!present) {
+                    if (object != db.end() &&
+                        (e->mask & (IN_DELETE | IN_MOVED_FROM)))
+                        deleteFile(object->first);
+                    continue;
+                }
+                if (object == db.end()) {
+                    if (e->mask & (IN_CREATE | IN_MOVED_TO | IN_CLOSE_WRITE)) {
+                        auto h = parent->second.parent == MTP_PARENT_ROOT ? 0 : parent->first;
                         try {
-                            VLOG(2) << "new size: " << file_size(p);
-                            db.at(i).object_size = file_size(p);
+                            add_file_entry(p, h, parent->second.storage_id);
                         } catch (const filesystem_error& ex) {
-                            PLOG(WARNING) << "There was an error reading file properties";
+                            LOG(WARNING) << ex.what();
                         }
                     }
-                }
-            }
-            else if(ievent->len > 0 && ievent->mask & IN_CREATE)
-            {
-                int parent_handle = parent;
-                bool exists = false;
-
-                VLOG(2) << __PRETTY_FUNCTION__ << ": file created: " << p.string();
-                BOOST_FOREACH(MtpObjectHandle i, db | boost::adaptors::map_keys) {
-                    if (db.at(i).path == p.string()) {
-			/* ignore files we already have (ie. from a beginSendObject)
-                         * See bug #1351042
-                         */
-                        exists = true;
-                        break;
-                    }
-                }
-
-                if (!exists) {
-                    /* Deal with the special case where the SD card might initially
-                     * require an inotify watch, because it's not yet mounted.
-                     * In this case, the SD card inotify watch is entered as a
-                     * normal object, but the parent for the "real" directory
-                     * for the mounted removable media should be the MTP root
-                     * for the storage ID.
-                     */
-                    if (db.at(parent).parent == MTP_PARENT_ROOT)
-                        parent_handle = 0;
-
-                    /* try to deal with it as if it was a file. */
-                    add_file_entry(p, parent_handle, db.at(parent).storage_id);
-                }
-            }
-            else if(ievent->len > 0 && ievent->mask & IN_DELETE)
-            {
-                VLOG(2) << __PRETTY_FUNCTION__ << ": file deleted: " << p.string();
-                BOOST_FOREACH(MtpObjectHandle i, db | boost::adaptors::map_keys) {
-                    if (db.at(i).path == p.string()) {
-                        VLOG(2) << "deleting file at handle " << i;
-                        deleteFile(i);
-                        if (local_server)
-                            local_server->sendObjectRemoved(i);
-                        break;
-                    }
+                } else if (object->second.object_format != MTP_FORMAT_ASSOCIATION) {
+                    auto size = file_size(p, ec);
+                    if (!ec) object->second.object_size = size;
                 }
             }
         }
-     
-        read_more_notify();
-    }
-
-public:
-    UbuntuMtpDatabase():
-        counter(1),
-        stream_desc(io_svc),
-        work(io_svc),
-        buf(1024)
-    {
-        local_server = nullptr;
-
-        inotify_fd = inotify_init();
-        if (inotify_fd <= 0)
-            PLOG(FATAL) << "Invalid file descriptor to inotify";
-        VLOG(1) << "using inotify fd " << inotify_fd << " for database";
-
-        stream_desc.assign(inotify_fd);
-
-	db = std::map<MtpObjectHandle, DbEntry>();
-
-        notifier_thread = boost::thread(&UbuntuMtpDatabase::read_more_notify,
-                                       this);
-
-        io_service_thread = boost::thread(boost::bind(&asio::io_service::run, &io_svc));
-    }
-
-    virtual ~UbuntuMtpDatabase() {
-        io_svc.stop();
-        notifier_thread.detach();
-        io_service_thread.join();
-        close(inotify_fd);
     }
 
     virtual void addStoragePath(const MtpString& path,
@@ -439,6 +381,8 @@ public:
                 if (format != MTP_FORMAT_ASSOCIATION) {
                     /* Resync file size, just in case this is actually an Edit. */
                     db.at(handle).object_size = file_size(p);
+                } else if (db.at(handle).watch_fd < 0) {
+                    db.at(handle).watch_fd = setup_dir_inotify(p);
                 }
             }
         } catch(...)
@@ -1173,14 +1117,14 @@ public:
     virtual void sessionStarted(MtpServer* server)
     {
         VLOG(1) << __PRETTY_FUNCTION__;
-        local_server = server;
+        (void)server;
     }
 
     virtual void sessionEnded()
     {
         VLOG(1) << __PRETTY_FUNCTION__;
         VLOG(1) << "objects in db at session end: " << db.size();
-        local_server = nullptr;
+
     }
 };
 }
