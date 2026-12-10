@@ -1,0 +1,145 @@
+diff -ruN lang/input.c platform/input.c
+--- lang/input.c	1970-01-01 05:00:00.000000000 +0500
++++ platform/input.c	2026-12-10 10:06:16.954305967 +0500
+@@ -0,0 +1,82 @@
++/* RG35XX Original evdev mapping from TechnicalProfile/Controls.md.
++   Built into the executable; no uClibc j2k.so or SDL joystick indices. */
++#include "input.h"
++#include <SDL.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <linux/input.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/ioctl.h>
++#include <unistd.h>
++static int pad=-1;
++static SDLKey axes[2]={SDLK_UNKNOWN,SDLK_UNKNOWN};
++static unsigned char held[SDLK_LAST];
++static Uint32 repeat_at[SDLK_LAST];
++static void key(SDLKey k,int on) {
++    if (k==SDLK_UNKNOWN || held[k]==!!on) return;
++    held[k]=!!on;
++    repeat_at[k]=SDL_GetTicks()+320;
++    SDL_Event e;
++    memset(&e,0,sizeof e);
++    e.type=on ? SDL_KEYDOWN : SDL_KEYUP;
++    e.key.state=on ? SDL_PRESSED : SDL_RELEASED;
++    e.key.keysym.sym=k;
++    SDL_PushEvent(&e);
++}
++static SDLKey button(unsigned code) {
++    switch (code) {
++    case 0x13c: return SDLK_u;
++    case 0x130: return SDLK_RETURN;
++    case 0x131: return SDLK_ESCAPE;
++    case 0x133: return SDLK_x;
++    case 0x134: return SDLK_y;
++    case 0x136: return SDLK_PAGEUP;
++    case 0x137: return SDLK_PAGEDOWN;
++    default: return SDLK_UNKNOWN;
++    }
++}
++void input_init(void) {
++    for (int i=0;i<32;i++) {
++        char path[64],name[128]={0};
++        snprintf(path,sizeof path,"/dev/input/event%d",i);
++        int fd=open(path,O_RDONLY|O_NONBLOCK|O_CLOEXEC);
++        if (fd<0) continue;
++        if (ioctl(fd,EVIOCGNAME(sizeof name),name)>=0 && !strcmp(name,"RG35XX Gamepad")) {
++            pad=fd; return;
++        }
++        close(fd);
++    }
++}
++void input_pump(void) {
++    if (pad<0) return;
++    struct input_event e;
++    ssize_t n;
++    while ((n=read(pad,&e,sizeof e))==(ssize_t)sizeof e) {
++        if (e.type==EV_ABS && (e.code==2 || e.code==5)) key(e.code==2 ? SDLK_j : SDLK_k,e.value>127);
++        if (e.type==EV_KEY && e.value!=2) key(button(e.code),e.value!=0);
++        if (e.type==EV_ABS && (e.code==ABS_HAT0X || e.code==ABS_HAT0Y)) {
++            int axis=e.code==ABS_HAT0Y;
++            SDLKey next=e.value<0 ? (axis?SDLK_UP:SDLK_LEFT) :
++                e.value>0 ? (axis?SDLK_DOWN:SDLK_RIGHT) : SDLK_UNKNOWN;
++            if (axes[axis]!=next) { key(axes[axis],0); key(next,1); axes[axis]=next; }
++        }
++    }
++    if (!n || (n<0 && errno!=EAGAIN && errno!=EWOULDBLOCK && errno!=EINTR)) {
++        for (int k=1;k<SDLK_LAST;k++) if (held[k]) key((SDLKey)k,0);
++        input_close();
++    }
++    const SDLKey keys[]={SDLK_UP,SDLK_DOWN,SDLK_LEFT,SDLK_RIGHT,SDLK_PAGEUP,SDLK_PAGEDOWN,SDLK_j,SDLK_k};
++    Uint32 now=SDL_GetTicks();
++    for (unsigned i=0;i<sizeof keys/sizeof *keys;i++) {
++        SDLKey k=keys[i];
++        if (held[k] && (Sint32)(now-repeat_at[k])>=0) {
++            SDL_Event out; memset(&out,0,sizeof out);
++            out.type=SDL_KEYDOWN; out.key.state=SDL_PRESSED; out.key.keysym.sym=k;
++            SDL_PushEvent(&out); repeat_at[k]=now+100;
++        }
++    }
++}
++void input_close(void) {
++    if (pad>=0) { close(pad); pad=-1; }
++}
+diff -ruN lang/input.h platform/input.h
+--- lang/input.h	1970-01-01 05:00:00.000000000 +0500
++++ platform/input.h	2026-12-10 10:05:44.314090688 +0500
+@@ -0,0 +1,6 @@
++#ifndef GMS_INPUT_H
++#define GMS_INPUT_H
++void input_init(void);
++void input_pump(void);
++void input_close(void);
++#endif
+diff -ruN "lang/Screenshot Viewer.sh" "platform/Screenshot Viewer.sh"
+--- "lang/Screenshot Viewer.sh"	2026-12-10 10:05:44.202998122 +0500
++++ "platform/Screenshot Viewer.sh"	2026-12-10 10:05:44.354487985 +0500
+@@ -3,9 +3,11 @@
+ cd "$APP_DIR" || exit 1
+ if [ -f app.log ]; then mv -f app.log app-previous.log; fi
+ exec >app.log 2>&1
+-echo "Screenshot Viewer 0.1.5 — GarlicOS 1.4.9"
++echo "Screenshot Viewer 0.1.5 — GarlicOS Enhanced PowerVR"
+ export SDL_NOMOUSE=1
+-LD_PRELOAD="$APP_DIR/j2k.so" ./screenshot-viewer
++unset LD_LIBRARY_PATH
++export SDL_VIDEODRIVER=fbcon LD_PRELOAD=/usr/lib/libSDL-1.2.so.0.11.4
++./screenshot-viewer
+ rc=$?
+ echo "Exit: $rc"
+ exit "$rc"
+diff -ruN lang/ui.c platform/ui.c
+--- lang/ui.c	2026-12-10 10:05:44.273693391 +0500
++++ platform/ui.c	2026-12-10 10:06:16.944215342 +0500
+@@ -1,3 +1,4 @@
++#include "input.h"
+ #include "i18n.h"
+ #include "ui.h"
+ #include "core.h"
+@@ -30,6 +31,7 @@
+     title=TTF_OpenFont("res/FreeSans.ttf",28);
+     if (!font || !small || !title) goto fail;
+     SDL_WM_SetCaption(caption,caption);
++    input_init();
+     SDL_EnableKeyRepeat(320,100);
+     signal(SIGTERM,stop_handler); signal(SIGINT,stop_handler);
+     return 1;
+@@ -38,6 +40,7 @@
+     ui_close(); return 0;
+ }
+ void ui_close(void) {
++    input_close();
+     if(font) TTF_CloseFont(font); if(small) TTF_CloseFont(small);
+     if(title) TTF_CloseFont(title);
+     font=small=title=NULL; TTF_Quit(); SDL_Quit();
+@@ -85,6 +88,7 @@
+ }
+ void flip(void) { SDL_Flip(screen); }
+ int key(void) {
++    input_pump();
+     SDL_Event e;
+     if(stopping) return KEY_QUIT;
+     while(SDL_PollEvent(&e)) {

@@ -1,0 +1,260 @@
+diff -ruN upstream/src/i18n.h lang/i18n.h
+--- upstream/src/i18n.h	1970-01-01 05:00:00.000000000 +0500
++++ lang/i18n.h	2026-12-10 10:05:44.283792716 +0500
+@@ -0,0 +1,4 @@
++#pragma once
++#include "language.h"
++extern AppLanguage viewer_language;
++#define TR(ru,en) (viewer_language==APP_RU ? (ru) : (en))
+diff -ruN upstream/src/language.c lang/language.c
+--- upstream/src/language.c	1970-01-01 05:00:00.000000000 +0500
++++ lang/language.c	2026-12-10 10:05:44.213097448 +0500
+@@ -0,0 +1,108 @@
++#include "language.h"
++#include <errno.h>
++#include <fcntl.h>
++#include <limits.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
++int app_directory(char *out,size_t size) {
++    if (!out || size<2) return 0;
++    ssize_t n=readlink("/proc/self/exe",out,size-1);
++    if (n<=0 || (size_t)n>=size-1) return 0;
++    out[n]=0;
++    char *p=strrchr(out,'/');
++    if (!p) return 0;
++    if (p==out) p++;
++    *p=0;
++    return 1;
++}
++static int read_text(const char *path,char *out,size_t cap) {
++    int fd=open(path,O_RDONLY|O_NONBLOCK);
++    if (fd<0) return 0;
++    struct stat st;
++    size_t used=0;
++    int ok=!fstat(fd,&st) && S_ISREG(st.st_mode);
++    while (ok && used<cap-1) {
++        ssize_t n=read(fd,out+used,cap-1-used);
++        if (n<0 && errno==EINTR) continue;
++        if (n<0) { ok=0; break; }
++        if (!n) break;
++        used+=(size_t)n;
++    }
++    char extra;
++    if (ok && used==cap-1 && read(fd,&extra,1)!=0) ok=0;
++    close(fd);
++    if (!ok || memchr(out,0,used)) return 0;
++    out[used]=0;
++    return 1;
++}
++static char *trim(char *s) {
++    while (*s==' ' || *s=='\t' || *s=='\r' || *s=='\n') s++;
++    size_t n=strlen(s);
++    while (n && (s[n-1]==' ' || s[n-1]=='\t' || s[n-1]=='\r' || s[n-1]=='\n')) s[--n]=0;
++    return s;
++}
++static char *bom(char *s) { return !strncmp(s,"\xef\xbb\xbf",3) ? s+3 : s; }
++static int shell_language(const char *path,AppLanguage *out) {
++    char text[512];
++    if (!path || !read_text(path,text,sizeof text)) return 0;
++    char *s=trim(bom(text));
++    if (!strcmp(s,"Русский язык")) { *out=APP_RU; return 1; }
++    /* Verified against the supplied firmware's CFW/lang JSON filenames. */
++    static const char *names[]={"English","Bahasa Indonesia","Català","Deutsch",
++        "Español","Filipino","Français","Italiano","Nederlands","Português (Brasil)",
++        "Português","Tiếng Việt","Ελληνικά","Български","ไทย","日本語","简体中文","繁體中文"};
++    for (size_t i=0;i<sizeof names/sizeof *names;i++)
++        if (!strcmp(s,names[i])) { *out=APP_EN; return 1; }
++    return 0;
++}
++static AppLanguage ini_language(char *text) {
++    int general=0,found=0,bad=0;
++    AppLanguage result=APP_EN;
++    char *save=NULL;
++    for (char *line=strtok_r(bom(text),"\n",&save);line;line=strtok_r(NULL,"\n",&save)) {
++        char *s=trim(line);
++        if (!*s || *s==';' || *s=='#') continue;
++        if (*s=='[') {
++            general=!strcmp(s,"[General]");
++            if (!strchr(s,']')) bad=1;
++            continue;
++        }
++        if (!general) continue;
++        char *eq=strchr(s,'=');
++        if (!eq) { bad=1; continue; }
++        *eq=0;
++        if (strcmp(trim(s),"language")) continue;
++        char *value=trim(eq+1);
++        if (found++) bad=1;
++        if (!strcmp(value,"ru")) result=APP_RU;
++        else if (!strcmp(value,"en")) result=APP_EN;
++        else bad=1;
++    }
++    return found && !bad ? result : APP_EN;
++}
++AppLanguage app_language_detect(const char *shell_flag,const char *local_dir) {
++    AppLanguage result;
++    if (shell_language(shell_flag,&result)) return result;
++    char path[PATH_MAX],text[8192];
++    if (!local_dir || local_dir[0]!='/' ||
++        snprintf(path,sizeof path,"%s/config.ini",local_dir)>=(int)sizeof path) return APP_EN;
++    struct stat st;
++    if (!lstat(path,&st)) return read_text(path,text,sizeof text) ? ini_language(text) : APP_EN;
++    if (errno!=ENOENT) return APP_EN;
++    /* Never truncate an existing INI, including a concurrent creation. */
++    int fd=open(path,O_WRONLY|O_CREAT|O_EXCL,0644);
++    if (fd>=0) {
++        const char initial[]="[General]\nlanguage=en\n";
++        size_t pos=0;
++        while (pos<sizeof initial-1) {
++            ssize_t n=write(fd,initial+pos,sizeof initial-1-pos);
++            if (n<0 && errno==EINTR) continue;
++            if (n<=0) break;
++            pos+=(size_t)n;
++        }
++        close(fd);
++    } else if (errno==EEXIST && read_text(path,text,sizeof text)) return ini_language(text);
++    return APP_EN;
++}
+diff -ruN upstream/src/language.h lang/language.h
+--- upstream/src/language.h	1970-01-01 05:00:00.000000000 +0500
++++ lang/language.h	2026-12-10 10:05:44.213097448 +0500
+@@ -0,0 +1,16 @@
++#ifndef APP_LANGUAGE_H
++#define APP_LANGUAGE_H
++#include <stddef.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++typedef enum { APP_EN, APP_RU } AppLanguage;
++/* Resolve /proc/self/exe, independent of CWD, symlinks used to launch, and env. */
++int app_directory(char *out, size_t size);
++/* shell_flag and local_dir are absolute paths. Shell is read-only.
++   Existing INI files are never modified; creation failures return APP_EN. */
++AppLanguage app_language_detect(const char *shell_flag, const char *local_dir);
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff -ruN upstream/src/screenshot_viewer.c lang/screenshot_viewer.c
+--- upstream/src/screenshot_viewer.c	2026-12-10 10:05:44.182799474 +0500
++++ lang/screenshot_viewer.c	2026-12-10 10:05:44.283792716 +0500
+@@ -1,3 +1,4 @@
++#include "i18n.h"
+ #include "ui.h"
+ #include "core.h"
+ #include "gallery.h"
+@@ -34,13 +35,13 @@
+     }
+ }
+ static void render(void) {
+-    char info[160];snprintf(info,sizeof(info),"%u файлов",(unsigned)gallery.count);
+-    page("СКРИНШОТЫ",info);
++    char info[160];snprintf(info,sizeof(info),TR("%u файлов","Files: %u"),(unsigned)gallery.count);
++    page(TR("СКРИНШОТЫ","SCREENSHOTS"),info);
+     if(!gallery.count) {
+-        center(20,170,600,"Скриншоты не найдены",title,C_TEXT);
+-        center(20,219,600,"PNG из папок Screenshots на TF1 и TF2",small,C_MUTED);
+-        center(20,252,600,"Дополнительные папки: screenshots.cfg",small,C_MUTED);
+-        footer("Y Обновить   B Выход");flip();return;
++        center(20,170,600,TR("Скриншоты не найдены","No screenshots found"),title,C_TEXT);
++        center(20,219,600,TR("PNG из папок Screenshots на TF1 и TF2","PNG files from Screenshots on TF1 and TF2"),small,C_MUTED);
++        center(20,252,600,TR("Дополнительные папки: screenshots.cfg","Extra folders: screenshots.cfg"),small,C_MUTED);
++        footer(TR("Y Обновить   B Выход","Y Refresh   B Exit"));flip();return;
+     }
+     if(full) {
+         if(current_index!=selected) {
+@@ -55,8 +56,8 @@
+                 SDL_Rect src={(Sint16)panx,(Sint16)pany,(Uint16)w,(Uint16)h},dst={(Sint16)((640-w)/2),(Sint16)((445-h)/2),0,0};
+                 SDL_BlitSurface(current,&src,screen,&dst);
+             } else show_image(current,0,0,640,445);
+-        } else center(20,195,600,"PNG повреждён или слишком большой",font,C_MUTED);
+-        footer(original?"↑↓←→ Сдвиг   L/R Листать   Y Вписать   X Удалить   B Назад":"←→ Листать   Y Размер 1:1   X Удалить   B Назад");
++        } else center(20,195,600,TR("PNG повреждён или слишком большой","PNG damaged or too large"),font,C_MUTED);
++        footer(original?TR("↑↓←→ Сдвиг   L/R Листать   Y Вписать   X Удалить   B Назад","D-pad Pan   L/R Browse   Y Fit   X Delete   B Back"):TR("←→ Листать   Y Размер 1:1   X Удалить   B Назад","←→ Browse   Y Actual size   X Delete   B Back"));
+         flip();return;
+     }
+     cache_page();
+@@ -65,7 +66,7 @@
+         int x=18+(i%3)*204,y=67+(i/3)*158;
+         box(x,y,196,132,0x191f27);
+         if(thumbs[i]) show_image(thumbs[i],x+5,y+5,186,122);
+-        else center(x+5,y+51,186,"Нет превью",small,C_MUTED);
++        else center(x+5,y+51,186,TR("Нет превью","No preview"),small,C_MUTED);
+         if(selected==index) outline(x-2,y-2,200,136,0x485765);
+         box(x+6,y+6,38,23,0x191f27);snprintf(info,sizeof(info),"TF%d",gallery.shots[index].card);
+         text(x+9,y+7,info,small,C_TEXT,34);
+@@ -74,32 +75,37 @@
+     box(18,389,604,1,0x485765);
+     snprintf(info,sizeof(info),"TF%d · %d / %u",gallery.shots[selected].card,selected+1,(unsigned)gallery.count);
+     text(18,397,info,small,C_ACCENT,150);text(172,397,shot_name(&gallery.shots[selected]),small,C_TEXT,450);
+-    if(gallery.limited) text(18,422,"Достигнут лимит сканирования; часть файлов не показана.",small,C_RED,604);
+-    else if(gallery.errors) text(18,422,"Часть папок недоступна. Подробности: app.log",small,C_RED,604);
+-    footer("A Открыть   X Удалить   Y Обновить   L/R Страница   B Выход");flip();
++    if(gallery.limited) text(18,422,TR("Достигнут лимит сканирования; часть файлов не показана.","Scan limit reached. Some files are not shown."),small,C_RED,604);
++    else if(gallery.errors) text(18,422,TR("Часть папок недоступна. Подробности: app.log","Some folders are unavailable. See app.log."),small,C_RED,604);
++    footer(TR("A Открыть   X Удалить   Y Обновить   L/R Страница   B Выход","A Open   X Delete   Y Refresh   L/R Page   B Exit"));flip();
+ }
+ static void rescan(void) {
+-    page("СКРИНШОТЫ",NULL);center(20,213,600,"Поиск на TF1 и TF2...",font,C_TEXT);flip();
++    page(TR("СКРИНШОТЫ","SCREENSHOTS"),NULL);center(20,213,600,TR("Поиск на TF1 и TF2...","Scanning TF1 and TF2..."),font,C_TEXT);flip();
+     clear_images();gallery_free(&gallery);
+-    if(!gallery_scan(&gallery,"/mnt/mmc","/mnt/SDCARD","screenshots.cfg")) message("Недостаточно памяти","Не удалось открыть галерею.","Закройте приложение и повторите.");
++    if(!gallery_scan(&gallery,"/mnt/mmc","/mnt/SDCARD","screenshots.cfg")) message(TR("Недостаточно памяти","Out of memory"),TR("Не удалось открыть галерею.","Could not open the gallery."),TR("Закройте приложение и повторите.","Close the application and try again."));
+     fprintf(stderr,"Scan: %u PNG; errors=%d, limited=%d\n",(unsigned)gallery.count,gallery.errors,gallery.limited);
+     if(selected>=(int)gallery.count)selected=gallery.count?(int)gallery.count-1:0;
+     if(!gallery.count) full=0;
+ }
+ static void remove_selected(void) {
+     if(!gallery.count)return;
+-    char info[128];snprintf(info,sizeof(info),"Карта TF%d. Удаление безвозвратно.",gallery.shots[selected].card);
+-    if(!confirm("Удалить скриншот?",shot_name(&gallery.shots[selected]),info,"Удалить"))return;
++    char info[128];snprintf(info,sizeof(info),TR("Карта TF%d. Удаление безвозвратно.","Card TF%d. Deletion is permanent."),gallery.shots[selected].card);
++    if(!confirm(TR("Удалить скриншот?","Delete screenshot?"),shot_name(&gallery.shots[selected]),info,TR("Удалить","Delete")))return;
+     if(gallery_delete(&gallery,(size_t)selected)<0) {
+         fprintf(stderr,"Delete failed: %s\n",strerror(errno));
+-        message("Не удалось удалить","Файл изменён, недоступен или карта защищена.","Обновите список кнопкой Y.");return;
++        message(TR("Не удалось удалить","Could not delete screenshot"),TR("Файл изменён, недоступен или карта защищена.","File changed, inaccessible or card is write-protected."),TR("Обновите список кнопкой Y.","Press Y to refresh the list."));return;
+     }
+     sync();clear_images();
+     if(selected>=(int)gallery.count)selected=gallery.count?(int)gallery.count-1:0;
+     if(!gallery.count)full=0;
+     panx=pany=0;
+ }
++AppLanguage viewer_language;
+ int main(void) {
++    char dir[4096];
++    int found=app_directory(dir,sizeof dir);
++    viewer_language=app_language_detect("/mnt/mmc/CFW/language.flag",found ? dir : NULL);
++    if(found && chdir(dir)) return 1;
+     if(!ui_init("Screenshot Viewer"))return 1;
+     if(!(IMG_Init(IMG_INIT_PNG)&IMG_INIT_PNG)) {fprintf(stderr,"PNG support: %s\n",IMG_GetError());ui_close();return 1;}
+     rescan();int done=0,dirty=1;
+diff -ruN upstream/src/ui.c lang/ui.c
+--- upstream/src/ui.c	2026-12-10 10:05:44.182799474 +0500
++++ lang/ui.c	2026-12-10 10:05:44.273693391 +0500
+@@ -1,3 +1,4 @@
++#include "i18n.h"
+ #include "ui.h"
+ #include "core.h"
+ #include <SDL_image.h>
+@@ -129,7 +130,7 @@
+         center(58,139,524,heading,title,C_TEXT);
+         center(62,189,516,l1,font,C_TEXT);
+         center(62,225,516,l2,small,C_MUTED);
+-        button(76,291,226,"Отмена",!chosen,0); button(328,291,226,yes,chosen,1);
++        button(76,291,226,TR("Отмена","Cancel"),!chosen,0); button(328,291,226,yes,chosen,1);
+         flip(); int k=key();
+         if(k==KEY_LEFT || k==KEY_RIGHT) chosen=!chosen;
+         if(k==KEY_B || k==KEY_MENU || k==KEY_QUIT) done=1;
+@@ -144,7 +145,7 @@
+         box(32,137,576,206,C_BG); outline(32,137,576,206,C_BORDER);
+         center(45,154,550,heading,title,C_TEXT);
+         center(45,204,550,l1,font,C_TEXT); center(45,239,550,l2,small,C_MUTED);
+-        center(45,292,550,"A / B — закрыть",small,C_ACCENT); flip();
++        center(45,292,550,TR("A / B — закрыть","A / B — close"),small,C_ACCENT); flip();
+         int k=key(); if(k==KEY_A || k==KEY_B || k==KEY_QUIT || k==KEY_MENU) break;
+         SDL_Delay(16);
+     }
