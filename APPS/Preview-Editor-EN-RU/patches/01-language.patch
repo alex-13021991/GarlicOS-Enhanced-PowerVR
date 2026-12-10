@@ -1,0 +1,728 @@
+diff -ruN upstream/src/browser.c lang/src/browser.c
+--- upstream/src/browser.c	2026-12-09 21:47:03.625571092 +0500
++++ lang/src/browser.c	2026-12-09 21:47:55.484069129 +0500
+@@ -1,3 +1,4 @@
++#include "i18n.h"
+ #include "browser.h"
+ #include "editor.h"
+ #include <dirent.h>
+@@ -19,7 +20,7 @@
+ }
+ int browser_enter(Browser *b,const char *folder,const char *select_name) {
+     DIR *dir=opendir(folder);
+-    if (!dir) return fail("Каталог недоступен. Проверьте SD-карту.");
++    if (!dir) return fail(TR("Каталог недоступен. Проверьте SD-карту.","Directory unavailable. Check the SD card."));
+     Browser tmp={0};
+     int capacity=0,ok=1;
+     for (;;) {
+@@ -43,7 +44,7 @@
+         tmp.entries[tmp.count++]=(Entry){name,directory};
+     }
+     closedir(dir);
+-    if (!ok) { browser_clear(&tmp); return fail("Не удалось прочитать список файлов."); }
++    if (!ok) { browser_clear(&tmp); return fail(TR("Не удалось прочитать список файлов.","Could not read the file list.")); }
+     if (tmp.count>1) qsort(tmp.entries,tmp.count,sizeof *tmp.entries,compare);
+     if (select_name)
+         for (int i=0;i<tmp.count;i++) if (!strcasecmp(tmp.entries[i].name,select_name)) tmp.row=i;
+@@ -60,11 +61,11 @@
+     }
+     char parent[PATH_MAX]; strcpy(parent,b->folder);
+     char *slash=strrchr(parent,'/');
+-    if (!slash) return fail("Не удалось открыть родительский каталог.");
++    if (!slash) return fail(TR("Не удалось открыть родительский каталог.","Could not open the parent directory."));
+     *slash=0;
+     return browser_enter(b,parent,slash+1);
+ }
+ int browser_path(const Browser *b,char out[PATH_MAX]) {
+     return b->count>0 && (snprintf(out,PATH_MAX,"%s/%s",b->folder,b->entries[b->row].name)<PATH_MAX ||
+-        fail("Слишком длинный путь."));
++        fail(TR("Слишком длинный путь.","Path too long.")));
+ }
+diff -ruN upstream/src/i18n.h lang/src/i18n.h
+--- upstream/src/i18n.h	1970-01-01 05:00:00.000000000 +0500
++++ lang/src/i18n.h	2026-12-09 21:47:55.484069129 +0500
+@@ -0,0 +1,4 @@
++#pragma once
++#include "language.h"
++extern AppLanguage ui_language;
++#define TR(ru,en) (ui_language==APP_RU ? (ru) : (en))
+diff -ruN upstream/src/language.c lang/src/language.c
+--- upstream/src/language.c	1970-01-01 05:00:00.000000000 +0500
++++ lang/src/language.c	2026-12-09 21:47:03.657815794 +0500
+@@ -0,0 +1,108 @@
++#include "language.h"
++#include <errno.h>
++#include <fcntl.h>
++#include <limits.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
++int app_directory(char *out,size_t size) {
++    if (!out || size<2) return 0;
++    ssize_t n=readlink("/proc/self/exe",out,size-1);
++    if (n<=0 || (size_t)n>=size-1) return 0;
++    out[n]=0;
++    char *p=strrchr(out,'/');
++    if (!p) return 0;
++    if (p==out) p++;
++    *p=0;
++    return 1;
++}
++static int read_text(const char *path,char *out,size_t cap) {
++    int fd=open(path,O_RDONLY|O_NONBLOCK);
++    if (fd<0) return 0;
++    struct stat st;
++    size_t used=0;
++    int ok=!fstat(fd,&st) && S_ISREG(st.st_mode);
++    while (ok && used<cap-1) {
++        ssize_t n=read(fd,out+used,cap-1-used);
++        if (n<0 && errno==EINTR) continue;
++        if (n<0) { ok=0; break; }
++        if (!n) break;
++        used+=(size_t)n;
++    }
++    char extra;
++    if (ok && used==cap-1 && read(fd,&extra,1)!=0) ok=0;
++    close(fd);
++    if (!ok || memchr(out,0,used)) return 0;
++    out[used]=0;
++    return 1;
++}
++static char *trim(char *s) {
++    while (*s==' ' || *s=='\t' || *s=='\r' || *s=='\n') s++;
++    size_t n=strlen(s);
++    while (n && (s[n-1]==' ' || s[n-1]=='\t' || s[n-1]=='\r' || s[n-1]=='\n')) s[--n]=0;
++    return s;
++}
++static char *bom(char *s) { return !strncmp(s,"\xef\xbb\xbf",3) ? s+3 : s; }
++static int shell_language(const char *path,AppLanguage *out) {
++    char text[512];
++    if (!path || !read_text(path,text,sizeof text)) return 0;
++    char *s=trim(bom(text));
++    if (!strcmp(s,"Русский язык")) { *out=APP_RU; return 1; }
++    /* Verified against the supplied firmware's CFW/lang JSON filenames. */
++    static const char *names[]={"English","Bahasa Indonesia","Català","Deutsch",
++        "Español","Filipino","Français","Italiano","Nederlands","Português (Brasil)",
++        "Português","Tiếng Việt","Ελληνικά","Български","ไทย","日本語","简体中文","繁體中文"};
++    for (size_t i=0;i<sizeof names/sizeof *names;i++)
++        if (!strcmp(s,names[i])) { *out=APP_EN; return 1; }
++    return 0;
++}
++static AppLanguage ini_language(char *text) {
++    int general=0,found=0,bad=0;
++    AppLanguage result=APP_EN;
++    char *save=NULL;
++    for (char *line=strtok_r(bom(text),"\n",&save);line;line=strtok_r(NULL,"\n",&save)) {
++        char *s=trim(line);
++        if (!*s || *s==';' || *s=='#') continue;
++        if (*s=='[') {
++            general=!strcmp(s,"[General]");
++            if (!strchr(s,']')) bad=1;
++            continue;
++        }
++        if (!general) continue;
++        char *eq=strchr(s,'=');
++        if (!eq) { bad=1; continue; }
++        *eq=0;
++        if (strcmp(trim(s),"language")) continue;
++        char *value=trim(eq+1);
++        if (found++) bad=1;
++        if (!strcmp(value,"ru")) result=APP_RU;
++        else if (!strcmp(value,"en")) result=APP_EN;
++        else bad=1;
++    }
++    return found && !bad ? result : APP_EN;
++}
++AppLanguage app_language_detect(const char *shell_flag,const char *local_dir) {
++    AppLanguage result;
++    if (shell_language(shell_flag,&result)) return result;
++    char path[PATH_MAX],text[8192];
++    if (!local_dir || local_dir[0]!='/' ||
++        snprintf(path,sizeof path,"%s/config.ini",local_dir)>=(int)sizeof path) return APP_EN;
++    struct stat st;
++    if (!lstat(path,&st)) return read_text(path,text,sizeof text) ? ini_language(text) : APP_EN;
++    if (errno!=ENOENT) return APP_EN;
++    /* Never truncate an existing INI, including a concurrent creation. */
++    int fd=open(path,O_WRONLY|O_CREAT|O_EXCL,0644);
++    if (fd>=0) {
++        const char initial[]="[General]\nlanguage=en\n";
++        size_t pos=0;
++        while (pos<sizeof initial-1) {
++            ssize_t n=write(fd,initial+pos,sizeof initial-1-pos);
++            if (n<0 && errno==EINTR) continue;
++            if (n<=0) break;
++            pos+=(size_t)n;
++        }
++        close(fd);
++    } else if (errno==EEXIST && read_text(path,text,sizeof text)) return ini_language(text);
++    return APP_EN;
++}
+diff -ruN upstream/src/language.h lang/src/language.h
+--- upstream/src/language.h	1970-01-01 05:00:00.000000000 +0500
++++ lang/src/language.h	2026-12-09 21:47:03.657815794 +0500
+@@ -0,0 +1,16 @@
++#ifndef APP_LANGUAGE_H
++#define APP_LANGUAGE_H
++#include <stddef.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++typedef enum { APP_EN, APP_RU } AppLanguage;
++/* Resolve /proc/self/exe, independent of CWD, symlinks used to launch, and env. */
++int app_directory(char *out, size_t size);
++/* shell_flag and local_dir are absolute paths. Shell is read-only.
++   Existing INI files are never modified; creation failures return APP_EN. */
++AppLanguage app_language_detect(const char *shell_flag, const char *local_dir);
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff -ruN upstream/src/main.c lang/src/main.c
+--- upstream/src/main.c	2026-12-09 21:47:03.625571092 +0500
++++ lang/src/main.c	2026-12-09 21:47:55.484069129 +0500
+@@ -1,3 +1,4 @@
++#include "i18n.h"
+ #include "ui.h"
+ #include <stdlib.h>
+ #include <string.h>
+@@ -17,15 +18,13 @@
+     Page page;
+     int running,tool,cell,edge,option,step;
+ } App;
+-static const char *positions[]={"Слева сверху","Сверху по центру","Справа сверху",
+-    "Слева по центру","По центру","Справа по центру","Слева снизу","Снизу по центру","Справа снизу"};
+-static const char *edges[]={"Левый край","Верхний край","Правый край","Нижний край"};
++
+ static Placement current(const App *a) { return a->history.list[a->history.at]; }
+ static int dirty(const App *a) { return !same_place(current(a),a->saved); }
+ static void popup(App *a,const char *heading,const char *line) {
+     header(heading,"Preview Editor");
+     label(24,180,594,font,INK,line);
+-    footer("A / B   Вернуться","");
++    footer(TR("A / B   Вернуться","A / B   Return"),"");
+     SDL_Flip(screen);
+     for (;;) {
+         Key k=read_key();
+@@ -41,8 +40,8 @@
+         label(24,181,592,small,MUTED,a->b.entries[a->b.row].name);
+         box(24,271,181,45,yes ? PANEL : SELECTED);
+         box(217,271,385,45,yes ? SELECTED : PANEL);
+-        label(40,280,150,font,INK,"Отмена"); label(233,280,350,font,INK,verb);
+-        footer("← →   Выбор       A   Подтвердить       B   Отмена","");
++        label(40,280,150,font,INK,TR("Отмена","Cancel")); label(233,280,350,font,INK,verb);
++        footer(TR("← →   Выбор       A   Подтвердить       B   Отмена","← →   Select       A   Confirm       B   Cancel"),"");
+         SDL_Flip(screen);
+         Key k=read_key();
+         if (k==LEFT || k==RIGHT) yes=!yes;
+@@ -54,69 +53,71 @@
+     Browser *b=&a->b;
+     char status[96],location[PATH_MAX+32];
+     if (!*b->folder) {
+-        header("Открыть PNG","Preview Editor");
+-        label(24,53,600,small,MUTED,"Карты памяти");
+-        list_row(0,b->row==0,"TF1   Системная карта",access(b->root[0],R_OK) ? "Недоступна" : "");
+-        list_row(1,b->row==1,"TF2   Вторая карта",access(b->root[1],R_OK) ? "Недоступна" : "");
+-        footer("↑ ↓   Карта       A   Открыть       B   Выход","");
++        header(TR("Открыть PNG","Open PNG"),"Preview Editor");
++        label(24,53,600,small,MUTED,TR("Карты памяти","Memory cards"));
++        list_row(0,b->row==0,TR("TF1   Системная карта","TF1   System card"),access(b->root[0],R_OK) ? TR("Недоступна","Unavailable") : "");
++        list_row(1,b->row==1,TR("TF2   Вторая карта","TF2   Second card"),access(b->root[1],R_OK) ? TR("Недоступна","Unavailable") : "");
++        footer(TR("↑ ↓   Карта       A   Открыть       B   Выход","↑ ↓   Card       A   Open       B   Exit"),"");
+         return;
+     }
+     snprintf(status,sizeof status,"%d / %d",b->count ? b->row+1 : 0,b->count);
+-    header("Открыть PNG",status);
++    header(TR("Открыть PNG","Open PNG"),status);
+     snprintf(location,sizeof location,"TF%d   %s",b->card+1,b->folder+strlen(b->root[b->card]));
+     label(23,53,601,small,MUTED,location);
+     int start=clamp(b->row-4,0,b->count>9 ? b->count-9 : 0);
+     for (int i=start;i<b->count && i<start+9;i++)
+-        list_row(i-start,b->row==i,b->entries[i].name,b->entries[i].folder ? "Папка" : "PNG");
+-    if (!b->count) label(24,122,595,font,INK,"В этой папке нет PNG и подпапок.");
+-    footer("↑ ↓   Выбор       L / R   Страница       A   Открыть       B   Назад",
+-        "X   Восстановить выбранный PNG из резервной копии");
++        list_row(i-start,b->row==i,b->entries[i].name,b->entries[i].folder ? TR("Папка","Folder") : "PNG");
++    if (!b->count) label(24,122,595,font,INK,TR("В этой папке нет PNG и подпапок.","No PNG files or folders here."));
++    footer(TR("↑ ↓   Выбор       L / R   Страница       A   Открыть       B   Назад","↑ ↓   Select       L / R   Page       A   Open       B   Back"),
++        TR("X   Восстановить выбранный PNG из резервной копии","X   Restore the selected PNG from backup"));
+ }
+ static void show_tools(App *a) {
+-    const char *names[]={"Автоматическое выравнивание по краю","Обрезка","Предпросмотр GarlicOS",
+-        "Шаг перемещения","Отступ и панели темы","Сохранить PNG","Восстановить оригинал","Переименовать под ROM"};
++    const char *names[]={TR("Автоматическое выравнивание по краю","Align to edge"),TR("Обрезка","Crop"),TR("Предпросмотр GarlicOS","GarlicOS preview"),
++        TR("Шаг перемещения","Move step"),TR("Отступ и панели темы","Margin and theme bars"),TR("Сохранить PNG","Save PNG"),TR("Восстановить оригинал","Restore original"),TR("Переименовать под ROM","Rename to match ROM")};
+     char step[32]; snprintf(step,sizeof step,"%d px",a->step);
+-    header("Инструменты",dirty(a) ? "Есть изменения" : "");
++    header(TR("Инструменты","Tools"),dirty(a) ? TR("Есть изменения","Unsaved changes") : "");
+     label(24,53,600,small,MUTED,a->b.entries[a->b.row].name);
+     for (int i=0;i<TOOLS_COUNT;i++)
+         list_row(i,a->tool==i,names[i],i==STEP_TOOL ? step : i==SAVE_TOOL ? "RGBA  640 × 480" : "");
+-    footer("↑ ↓   Выбор       A   Открыть       B   К холсту","");
++    footer(TR("↑ ↓   Выбор       A   Открыть       B   К холсту","↑ ↓   Select       A   Open       B   Canvas"),"");
+ }
+ static void show_prefs(App *a) {
+-    const char *names[]={"Отступ от края","Верхняя строка","Нижняя строка"};
++    const char *names[]={TR("Отступ от края","Edge margin"),TR("Верхняя строка","Top bar"),TR("Нижняя строка","Bottom bar")};
+     int values[]={a->proposed.margin,a->proposed.top,a->proposed.bottom};
+-    header("Отступ и панели темы","");
+-    label(24,53,600,small,MUTED,"Размеры в пикселях холста 640 × 480");
++    header(TR("Отступ и панели темы","Margin and theme bars"),"");
++    label(24,53,600,small,MUTED,TR("Размеры в пикселях холста 640 × 480","Dimensions in pixels on the 640 × 480 canvas"));
+     for (int i=0;i<3;i++) {
+         char v[64];
+-        if (values[i]<0) snprintf(v,sizeof v,"Авто · %d px",i==1 ? a->theme.top : a->theme.bottom);
++        if (values[i]<0) snprintf(v,sizeof v,TR("Авто · %d px","Auto · %d px"),i==1 ? a->theme.top : a->theme.bottom);
+         else snprintf(v,sizeof v,"%d px",values[i]);
+         list_row(i,a->option==i,names[i],v);
+     }
+-    footer("↑ ↓   Строка       ← →   ±1       L / R   ±8       X   По умолчанию",
+-        "A   Сохранить настройки       B   Отмена");
++    footer(TR("↑ ↓   Строка       ← →   ±1       L / R   ±8       X   По умолчанию","↑ ↓   Row       ← →   ±1       L / R   ±8       X   Default"),
++        TR("A   Сохранить настройки       B   Отмена","A   Save settings       B   Cancel"));
+ }
+ static void show_edit(App *a) {
+     Placement p=a->page==EDIT ? current(a) : a->draft;
+     char status[96],line[160];
+     snprintf(status,sizeof status,"%d%%    X %d    Y %d",p.percent,p.x,p.y);
+     if (a->page==ALIGN) {
+-        header(positions[a->cell],"");
++        const char *positions[]={TR("Слева сверху","Top left"),TR("Сверху по центру","Top center"),TR("Справа сверху","Top right"),
++    TR("Слева по центру","Middle left"),TR("По центру","Center"),TR("Справа по центру","Middle right"),TR("Слева снизу","Bottom left"),TR("Снизу по центру","Bottom center"),TR("Справа снизу","Bottom right")};
++header(positions[a->cell],"");
+         for (int i=0;i<9;i++)
+             box(579+i%3*14,5+i/3*12,11,9,i==a->cell ? ACCENT : LINE);
+         int top,bottom;
+         theme_panels(&a->theme,a->prefs,&top,&bottom);
+-        snprintf(line,sizeof line,"Отступ %d px     Верх %d px     Низ %d px     Масштаб %d%%",a->prefs.margin,top,bottom,p.percent);
+-        footer("Крестовина   Выбрать позицию       A   Применить       B   Отмена",line);
++        snprintf(line,sizeof line,TR("Отступ %d px     Верх %d px     Низ %d px     Масштаб %d%%","Margin %d px     Top %d px     Bottom %d px     Zoom %d%%"),a->prefs.margin,top,bottom,p.percent);
++        footer(TR("Крестовина   Выбрать позицию       A   Применить       B   Отмена","D-pad   Select position       A   Apply       B   Cancel"),line);
+     } else if (a->page==CROP) {
+-        snprintf(line,sizeof line,"Обрезка · %s",edges[a->edge]);
++        const char *edges[]={TR("Левый край","Left edge"),TR("Верхний край","Top edge"),TR("Правый край","Right edge"),TR("Нижний край","Bottom edge")};snprintf(line,sizeof line,TR("Обрезка · %s","Crop · %s"),edges[a->edge]);
+         header(line,status);
+-        footer("↑ ↓   Край       ←   Вернуть       →   Срезать       L / R   ±8 px",
+-            "A   Применить       B   Отмена");
++        footer(TR("↑ ↓   Край       ←   Вернуть       →   Срезать       L / R   ±8 px","↑ ↓   Edge       ←   Restore       →   Trim       L / R   ±8 px"),
++            TR("A   Применить       B   Отмена","A   Apply       B   Cancel"));
+     } else {
+         header(a->b.entries[a->b.row].name,status);
+-        snprintf(line,sizeof line,"Крестовина   Шаг %d px       L / R   Масштаб       A   Инструменты",a->step);
+-        footer(line,"X   Отменить правку       Y   Повторить       B   К файлам");
++        snprintf(line,sizeof line,TR("Крестовина   Шаг %d px       L / R   Масштаб       A   Инструменты","D-pad   Step %d px       L / R   Zoom       A   Tools"),a->step);
++        footer(line,TR("X   Отменить правку       Y   Повторить       B   К файлам","X   Undo       Y   Redo       B   Files"));
+     }
+     draw_art(&a->img,p,&a->theme,a->prefs,0,&a->b);
+ }
+@@ -135,18 +136,18 @@
+     a->page=FILES;
+ }
+ static void restore(App *a,const char *path) {
+-    if (!has_original(path)) { popup(a,"Восстановление","Для этого PNG ещё нет резервной копии."); return; }
+-    if (!confirm(a,"Восстановить оригинал?","Текущая версия PNG будет заменена исходной.","Восстановить")) return;
+-    if (!restore_document(path)) { popup(a,"Ошибка восстановления",problem); return; }
++    if (!has_original(path)) { popup(a,TR("Восстановление","Restore"),TR("Для этого PNG ещё нет резервной копии.","No backup exists for this PNG yet.")); return; }
++    if (!confirm(a,TR("Восстановить оригинал?","Restore original?"),TR("Текущая версия PNG будет заменена исходной.","The current PNG will be replaced with the original."),TR("Восстановить","Restore"))) return;
++    if (!restore_document(path)) { popup(a,TR("Ошибка восстановления","Restore failed"),problem); return; }
+     close_doc(a);
+-    popup(a,"Оригинал восстановлен","На карте снова исходный PNG. Резервная копия сохранена.");
++    popup(a,TR("Оригинал восстановлен","Original restored"),TR("На карте снова исходный PNG. Резервная копия сохранена.","The original PNG is back on the card. The backup was kept."));
+ }
+ static void open_doc(App *a,const char *path) {
+     Image im={0};
+-    if (!load_document(path,&im,a->version)) { popup(a,"Не удалось открыть PNG",problem); return; }
++    if (!load_document(path,&im,a->version)) { popup(a,TR("Не удалось открыть PNG","Could not open PNG"),problem); return; }
+     Placement p;
+     if (!initial(&im,&p)) {
+-        free_image(&im); popup(a,"Пустое изображение","Все пиксели PNG полностью прозрачны."); return;
++        free_image(&im); popup(a,TR("Пустое изображение","Empty image"),TR("Все пиксели PNG полностью прозрачны.","All pixels in this PNG are transparent.")); return;
+     }
+     a->img=im; a->saved=p; a->history=(History){0}; a->history.list[0]=p;
+     strcpy(a->path,path); a->tool=0; a->page=EDIT;
+@@ -158,12 +159,12 @@
+         if (k==UP || k==DOWN) b->row=1-b->row;
+         if (k==A) {
+             b->card=b->row;
+-            if (!browser_enter(b,b->root[b->card],"Roms")) popup(a,"Карта недоступна",problem);
++            if (!browser_enter(b,b->root[b->card],"Roms")) popup(a,TR("Карта недоступна","Card unavailable"),problem);
+         }
+         return;
+     }
+     if (k==B) {
+-        if (!browser_back(b)) popup(a,"Ошибка каталога",problem);
++        if (!browser_back(b)) popup(a,TR("Ошибка каталога","Directory error"),problem);
+         return;
+     }
+     if (!b->count) return;
+@@ -171,9 +172,9 @@
+         b->row=clamp(b->row+(k==UP ? -1 : k==DOWN ? 1 : k==L ? -9 : 9),0,b->count-1);
+     if (k!=A && k!=X) return;
+     char path[PATH_MAX];
+-    if (!browser_path(b,path)) { popup(a,"Ошибка пути",problem); return; }
++    if (!browser_path(b,path)) { popup(a,TR("Ошибка пути","Path error"),problem); return; }
+     if (b->entries[b->row].folder) {
+-        if (k==A && !browser_enter(b,path,NULL)) popup(a,"Ошибка каталога",problem);
++        if (k==A && !browser_enter(b,path,NULL)) popup(a,TR("Ошибка каталога","Directory error"),problem);
+     } else if (k==X) restore(a,path);
+     else open_doc(a,path);
+ }
+@@ -182,7 +183,7 @@
+     switch (k) {
+     case A: case MENU: a->page=TOOLS; return;
+     case B:
+-        if (!dirty(a) || confirm(a,"Закрыть без сохранения?","На холсте есть несохранённые изменения.","Закрыть файл")) close_doc(a);
++        if (!dirty(a) || confirm(a,TR("Закрыть без сохранения?","Close without saving?"),TR("На холсте есть несохранённые изменения.","The canvas has unsaved changes."),TR("Закрыть файл","Close file"))) close_doc(a);
+         return;
+     case X: history_move(&a->history,-1); return;
+     case Y: history_move(&a->history,1); return;
+@@ -198,7 +199,7 @@
+     theme_panels(&a->theme,a->prefs,&top,&bottom);
+     Placement next=current(a);
+     if (!align_image(&a->img,&next,cell,a->prefs.margin,top,bottom)) {
+-        popup(a,"Пустое выделение","Увеличьте масштаб или расширьте область обрезки.");
++        popup(a,TR("Пустое выделение","Empty selection"),TR("Увеличьте масштаб или расширьте область обрезки.","Zoom in or expand the crop area."));
+         return 0;
+     }
+     a->cell=cell; a->draft=next;
+@@ -208,11 +209,11 @@
+     render(&a->img,current(a),canvas);
+     int i=0;
+     while (i<CW*CH && !canvas[i].a) i++;
+-    if (i==CW*CH) { popup(a,"Пустой холст","Верните видимые пиксели в границы холста."); return; }
+-    if (!confirm(a,"Сохранить PNG 640 × 480?","Редактор сохранит оригинал перед первой заменой.","Сохранить PNG")) return;
+-    if (!save_document(a->path,canvas,a->version)) { popup(a,"Ошибка сохранения",problem); return; }
++    if (i==CW*CH) { popup(a,TR("Пустой холст","Empty canvas"),TR("Верните видимые пиксели в границы холста.","Move visible pixels back onto the canvas.")); return; }
++    if (!confirm(a,TR("Сохранить PNG 640 × 480?","Save 640 × 480 PNG?"),TR("Редактор сохранит оригинал перед первой заменой.","The editor backs up the original before the first replacement."),TR("Сохранить PNG","Save PNG"))) return;
++    if (!save_document(a->path,canvas,a->version)) { popup(a,TR("Ошибка сохранения","Save failed"),problem); return; }
+     a->saved=current(a); a->page=EDIT;
+-    popup(a,"PNG сохранён","Файл на карте проверен. Можно продолжать редактирование.");
++    popup(a,TR("PNG сохранён","PNG saved"),TR("Файл на карте проверен. Можно продолжать редактирование.","File verified on the card. You can continue editing."));
+ }
+ static void rename_rom(App *a) {
+     const Pixel *pixels=NULL;
+@@ -220,18 +221,18 @@
+         render(&a->img,current(a),canvas);
+         int i=0;
+         while (i<CW*CH && !canvas[i].a) i++;
+-        if (i==CW*CH) { popup(a,"Пустой холст","Верните видимые пиксели в границы холста."); return; }
++        if (i==CW*CH) { popup(a,TR("Пустой холст","Empty canvas"),TR("Верните видимые пиксели в границы холста.","Move visible pixels back onto the canvas.")); return; }
+         pixels=canvas;
+     }
+     char target[PATH_MAX];
+     int ok=export_rom(a->path,a->b.root[a->b.card],pixels,a->version,0,target,sizeof target);
+     if (ok==2) {
+-        if (!confirm(a,"Файл уже есть в Img_Gen","Заменить существующее превью под именем ROM?","Заменить копию")) return;
++        if (!confirm(a,TR("Файл уже есть в Img_Gen","File already exists in Img_Gen"),TR("Заменить существующее превью под именем ROM?","Replace the existing preview named after the ROM?"),TR("Заменить копию","Replace copy"))) return;
+         ok=export_rom(a->path,a->b.root[a->b.card],pixels,a->version,1,target,sizeof target);
+     }
+-    if (!ok) { popup(a,"Ошибка копирования",problem); return; }
++    if (!ok) { popup(a,TR("Ошибка копирования","Copy failed"),problem); return; }
+     char heading[80];
+-    snprintf(heading,sizeof heading,"Копия сохранена: TF%d / Img_Gen",a->b.card+1);
++    snprintf(heading,sizeof heading,TR("Копия сохранена: TF%d / Img_Gen","Copy saved: TF%d / Img_Gen"),a->b.card+1);
+     popup(a,heading,strrchr(target,'/')+1);
+ }
+ static void tools_key(App *a,Key k) {
+@@ -269,7 +270,7 @@
+     if (k==B) { a->page=TOOLS; return; }
+     if (k==A) {
+         if (save_prefs(a->proposed)) { a->prefs=a->proposed; a->page=TOOLS; }
+-        else popup(a,"Ошибка записи настроек",problem);
++        else popup(a,TR("Ошибка записи настроек","Could not save settings"),problem);
+         return;
+     }
+     if (k==UP || k==DOWN) a->option=(a->option+(k==UP ? 2 : 1))%3;
+@@ -280,7 +281,12 @@
+         *v=clamp(*v+(k==LEFT ? -1 : k==RIGHT ? 1 : k==L ? -8 : 8),0,120);
+     }
+ }
++AppLanguage ui_language;
+ int main(void) {
++    char dir[PATH_MAX];
++    int found=app_directory(dir,sizeof dir);
++    ui_language=app_language_detect("/mnt/mmc/CFW/language.flag",found ? dir : NULL);
++    if (found && chdir(dir)) return 1;
+     if (!ui_init()) { fprintf(stderr,"Preview Editor: %s\n",SDL_GetError()); ui_close(); return 1; }
+     App a={0};
+     a.b.root[0]=getenv("PREVIEW_TF1"); a.b.root[1]=getenv("PREVIEW_TF2");
+diff -ruN upstream/src/png_io.c lang/src/png_io.c
+--- upstream/src/png_io.c	2026-12-09 21:47:03.625571092 +0500
++++ lang/src/png_io.c	2026-12-09 21:47:55.484069129 +0500
+@@ -1,3 +1,4 @@
++#include "i18n.h"
+ #include "editor.h"
+ #include <png.h>
+ #include <stdlib.h>
+@@ -11,11 +12,11 @@
+     png.version=PNG_IMAGE_VERSION;
+     if (!png_image_begin_read_from_stdio(&png,f)) {
+         png_image_free(&png);
+-        return fail("Не удалось прочитать заголовок PNG.");
++        return fail(TR("Не удалось прочитать заголовок PNG.","Could not read PNG header."));
+     }
+     if (png.width>8192 || png.height>8192 || (uint64_t)png.width*png.height>8388608) {
+         png_image_free(&png);
+-        return fail("PNG слишком велик: максимум 8 Мп и 8192 px по стороне.");
++        return fail(TR("PNG слишком велик: максимум 8 Мп и 8192 px по стороне.","PNG too large: limit 8 MP and 8192 px per side."));
+     }
+     png.format=PNG_FORMAT_RGBA;
+     Image tmp={(int)png.width,(int)png.height,malloc(PNG_IMAGE_SIZE(png))};
+@@ -23,7 +24,7 @@
+     png_image_free(&png);
+     if (!ok) {
+         free_image(&tmp);
+-        return fail("Ошибка декодирования PNG или нехватка памяти.");
++        return fail(TR("Ошибка декодирования PNG или нехватка памяти.","PNG decoding failed or memory is insufficient."));
+     }
+     *out=tmp;
+     return 1;
+@@ -34,5 +35,5 @@
+     png.width=im->w; png.height=im->h;
+     int ok=png_image_write_to_stdio(&png,f,0,im->p,0,NULL);
+     png_image_free(&png);
+-    return ok || fail("Не удалось записать PNG. Проверьте место на карте.");
++    return ok || fail(TR("Не удалось записать PNG. Проверьте место на карте.","Could not write PNG. Check free space on the card."));
+ }
+diff -ruN upstream/src/storage.c lang/src/storage.c
+--- upstream/src/storage.c	2026-12-09 21:47:03.625571092 +0500
++++ lang/src/storage.c	2026-12-09 21:47:55.484069129 +0500
+@@ -1,3 +1,4 @@
++#include "i18n.h"
+ #include "editor.h"
+ #include "sha256.h"
+ #include <errno.h>
+@@ -15,7 +16,7 @@
+     return 0;
+ }
+ static int combine(char out[PATH_MAX],const char *dir,const char *name) {
+-    return snprintf(out,PATH_MAX,"%s/%s",dir,name)<PATH_MAX || fail("Слишком длинный путь.");
++    return snprintf(out,PATH_MAX,"%s/%s",dir,name)<PATH_MAX || fail(TR("Слишком длинный путь.","Path too long."));
+ }
+ static FILE *read_regular(const char *path) {
+     int fd=open(path,O_RDONLY|O_NOFOLLOW|O_NONBLOCK);
+@@ -29,27 +30,27 @@
+ static int stream(FILE *src,FILE *dst,Digest sum) {
+     SHA256_CTX hash;
+     uint8_t bytes[16384];
+-    if (fseek(src,0,SEEK_SET)) return fail("Не удалось прочитать файл на карте.");
++    if (fseek(src,0,SEEK_SET)) return fail(TR("Не удалось прочитать файл на карте.","Could not read file from card."));
+     sha256_init(&hash);
+     size_t n;
+     while ((n=fread(bytes,1,sizeof bytes,src))>0) {
+-        if (dst && fwrite(bytes,1,n,dst)!=n) return fail("Недостаточно места или ошибка записи.");
++        if (dst && fwrite(bytes,1,n,dst)!=n) return fail(TR("Недостаточно места или ошибка записи.","Out of space or write error."));
+         sha256_update(&hash,bytes,n);
+     }
+-    if (ferror(src)) return fail("Ошибка чтения карты.");
++    if (ferror(src)) return fail(TR("Ошибка чтения карты.","Card read error."));
+     sha256_final(&hash,sum);
+     return 1;
+ }
+ static int fingerprint(const char *path,Digest sum) {
+     FILE *f=read_regular(path);
+-    if (!f) return fail("Файл недоступен для чтения.");
++    if (!f) return fail(TR("Файл недоступен для чтения.","Cannot read file."));
+     int ok=stream(f,NULL,sum);
+     fclose(f);
+     return ok;
+ }
+ int load_document(const char *path,Image *out,Digest version) {
+     FILE *f=read_regular(path);
+-    if (!f) return fail("Не удалось открыть выбранный PNG.");
++    if (!f) return fail(TR("Не удалось открыть выбранный PNG.","Could not open the selected PNG."));
+     int ok=stream(f,NULL,version) && !fseek(f,0,SEEK_SET) && read_png(f,out);
+     fclose(f);
+     return ok;
+@@ -58,7 +59,7 @@
+ static int paths_for(const char *path,Paths *p) {
+     const char *slash=strrchr(path,'/');
+     size_t len=slash ? (size_t)(slash-path) : 0;
+-    if (len>=sizeof p->dir) return fail("Слишком длинный путь.");
++    if (len>=sizeof p->dir) return fail(TR("Слишком длинный путь.","Path too long."));
+     if (slash && len) { memcpy(p->dir,path,len); p->dir[len]=0; }
+     else strcpy(p->dir,slash ? "/" : ".");
+     return combine(p->backdir,p->dir,".preview-originals") &&
+@@ -73,17 +74,17 @@
+     int fd=open(dir,O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
+     int ok=fd>=0 && fsync(fd)==0;
+     if (fd>=0) close(fd);
+-    return ok || fail("Карта не подтвердила запись каталога.");
++    return ok || fail(TR("Карта не подтвердила запись каталога.","Directory write was not confirmed."));
+ }
+ typedef struct { char name[PATH_MAX]; FILE *f; } Temp;
+ static int start_temp(Temp *t,const char *dir) {
+     char name[PATH_MAX];
+     if (!combine(name,dir,".pe-XXXXXX")) return 0;
+     int fd=mkstemp(name);
+-    if (fd<0) return fail("Не удалось создать временный файл. Проверьте карту.");
++    if (fd<0) return fail(TR("Не удалось создать временный файл. Проверьте карту.","Could not create temporary file. Check the card."));
+     strcpy(t->name,name);
+     t->f=fdopen(fd,"w+b");
+-    if (!t->f) { close(fd); return fail("Не удалось открыть временный файл."); }
++    if (!t->f) { close(fd); return fail(TR("Не удалось открыть временный файл.","Could not open temporary file.")); }
+     return 1;
+ }
+ static void discard(Temp *t) {
+@@ -91,25 +92,25 @@
+     if (*t->name) unlink(t->name);
+ }
+ static int flush_temp(Temp *t) {
+-    return (!fflush(t->f) && !fsync(fileno(t->f))) || fail("Карта не подтвердила запись файла.");
++    return (!fflush(t->f) && !fsync(fileno(t->f))) || fail(TR("Карта не подтвердила запись файла.","File write was not confirmed."));
+ }
+ static int publish(Temp *t,const char *path,const char *dir) {
+     int ok=fclose(t->f)==0;
+     t->f=NULL;
+-    if (!ok || rename(t->name,path)) return fail("Ошибка замены файла на карте.");
++    if (!ok || rename(t->name,path)) return fail(TR("Ошибка замены файла на карте.","Could not replace file on card."));
+     t->name[0]=0;
+     return sync_dir(dir);
+ }
+ static int copy_verified(const char *from,const char *to,const char *dir,const uint8_t *expected) {
+     FILE *src=read_regular(from);
+-    if (!src) return fail("Исходный файл недоступен.");
++    if (!src) return fail(TR("Исходный файл недоступен.","Source file unavailable."));
+     Digest a,b;
+     Temp t={0};
+     Image check={0};
+     int ok=start_temp(&t,dir) && stream(src,t.f,a) && flush_temp(&t) && stream(t.f,NULL,b);
+     fclose(src);
+     if (ok && (memcmp(a,b,sizeof a) || (expected && memcmp(a,expected,sizeof a))))
+-        ok=fail("Копия отличается от оригинала.");
++        ok=fail(TR("Копия отличается от оригинала.","Copy differs from original."));
+     if (ok) ok=!fseek(t.f,0,SEEK_SET) && read_png(t.f,&check);
+     free_image(&check);
+     if (ok) ok=publish(&t,to,dir);
+@@ -118,12 +119,12 @@
+ }
+ static int backup_original(const char *path,const Paths *p,const Digest expected) {
+     struct stat st;
+-    if (mkdir(p->backdir,0700) && errno!=EEXIST) return fail("Не удалось создать папку оригиналов.");
+-    if (lstat(p->backdir,&st) || !S_ISDIR(st.st_mode)) return fail("Папка оригиналов недоступна.");
++    if (mkdir(p->backdir,0700) && errno!=EEXIST) return fail(TR("Не удалось создать папку оригиналов.","Could not create backup folder."));
++    if (lstat(p->backdir,&st) || !S_ISDIR(st.st_mode)) return fail(TR("Папка оригиналов недоступна.","Backup folder unavailable."));
+     /* Sync even when retrying an interrupted first save. */
+     if (!sync_dir(p->dir)) return 0;
+     if (lstat(p->backup,&st)) {
+-        if (errno!=ENOENT) return fail("Не удалось проверить наличие оригинала.");
++        if (errno!=ENOENT) return fail(TR("Не удалось проверить наличие оригинала.","Could not check for original."));
+         return copy_verified(path,p->backup,p->backdir,expected);
+     }
+     FILE *f=read_regular(p->backup);
+@@ -131,19 +132,19 @@
+     int ok=f && read_png(f,&test);
+     if (f) fclose(f);
+     free_image(&test);
+-    return (ok && sync_dir(p->backdir)) || fail("Не удалось подтвердить резервную копию.");
++    return (ok && sync_dir(p->backdir)) || fail(TR("Не удалось подтвердить резервную копию.","Could not verify backup."));
+ }
+ static int lock_folder(const Paths *p) {
+     int fd=open(p->dir,O_RDONLY|O_DIRECTORY);
+     if (fd>=0 && flock(fd,LOCK_EX|LOCK_NB)==0) return fd;
+     if (fd>=0) close(fd);
+-    fail("Папка занята или карта недоступна.");
++    fail(TR("Папка занята или карта недоступна.","Folder busy or card unavailable."));
+     return -1;
+ }
+ static int unchanged(const char *path,const Digest expected) {
+     Digest now;
+     return fingerprint(path,now) && (!memcmp(now,expected,sizeof now) ||
+-        fail("PNG изменился на карте. Откройте его заново."));
++        fail(TR("PNG изменился на карте. Откройте его заново.","PNG changed on the card. Reopen it.")));
+ }
+ int save_document(const char *path,const Pixel *canvas,Digest version) {
+     Paths p;
+@@ -156,7 +157,7 @@
+     int ok=unchanged(path,version) && start_temp(&t,p.dir) && write_png(t.f,&out) &&
+         flush_temp(&t) && !fseek(t.f,0,SEEK_SET) && read_png(t.f,&check);
+     if (ok && (check.w!=CW || check.h!=CH || memcmp(check.p,canvas,CW*CH*sizeof(Pixel))))
+-        ok=fail("Проверка записанного PNG не пройдена.");
++        ok=fail(TR("Проверка записанного PNG не пройдена.","Saved PNG failed verification."));
+     free_image(&check);
+     if (ok) ok=stream(t.f,NULL,next) && backup_original(path,&p,version) && unchanged(path,version);
+     if (ok) {
+@@ -172,7 +173,7 @@
+     if (!paths_for(path,&p)) return 0;
+     int lock=lock_folder(&p);
+     if (lock<0) return 0;
+-    int ok=has_original(path) ? copy_verified(p.backup,path,p.dir,NULL) : fail("Резервная копия отсутствует.");
++    int ok=has_original(path) ? copy_verified(p.backup,path,p.dir,NULL) : fail(TR("Резервная копия отсутствует.","Backup missing."));
+     close(lock);
+     return ok;
+ }
+@@ -184,12 +185,12 @@
+ int rom_filename(const char *path,char *out,size_t size) {
+     const char *name=strrchr(path,'/'); name=name ? name+1 : path;
+     const char *ext=strrchr(name,'.');
+-    if (!ext || ext==name) return fail("У файла нет названия или расширения.");
++    if (!ext || ext==name) return fail(TR("У файла нет названия или расширения.","File name or extension missing."));
+     size_t n=(size_t)(ext-name),cut=n;
+     if (n>14 && name[n-14]=='-' && name[n-7]=='-' &&
+         digits(name+n-13,6) && digits(name+n-6,6)) cut=n-14;
+     else if (n>4 && name[n-4]=='_' && digits(name+n-3,3)) cut=n-4;
+-    if (cut+strlen(ext)+1>size) return fail("Слишком длинное имя файла.");
++    if (cut+strlen(ext)+1>size) return fail(TR("Слишком длинное имя файла.","File name too long."));
+     memcpy(out,name,cut); strcpy(out+cut,ext);
+     return 1;
+ }
+@@ -198,11 +199,11 @@
+     char name[NAME_MAX+1],dir[PATH_MAX],target[PATH_MAX];
+     if (!rom_filename(source,name,sizeof name) || !combine(dir,root,"Img_Gen") ||
+         !combine(target,dir,name)) return 0;
+-    if (strlen(target)+1>size) return fail("Слишком длинный путь.");
++    if (strlen(target)+1>size) return fail(TR("Слишком длинный путь.","Path too long."));
+     strcpy(destination,target);
+     struct stat st,original;
+-    if (mkdir(dir,0755) && errno!=EEXIST) return fail("Не удалось создать Img_Gen. Проверьте карту.");
+-    if (lstat(dir,&st) || !S_ISDIR(st.st_mode)) return fail("Img_Gen должна быть обычной папкой.");
++    if (mkdir(dir,0755) && errno!=EEXIST) return fail(TR("Не удалось создать Img_Gen. Проверьте карту.","Could not create Img_Gen. Check the card."));
++    if (lstat(dir,&st) || !S_ISDIR(st.st_mode)) return fail(TR("Img_Gen должна быть обычной папкой.","Img_Gen must be a regular directory."));
+     if (!sync_dir(root)) return 0;
+     Paths p;
+     if (!paths_for(target,&p)) return 0;
+@@ -210,14 +211,14 @@
+     if (lock<0) return 0;
+     int ok=0;
+     Temp t={0}; Image check={0};
+-    if (stat(source,&original)) { fail("Исходный PNG недоступен."); goto done; }
++    if (stat(source,&original)) { fail(TR("Исходный PNG недоступен.","Source PNG unavailable.")); goto done; }
+     if (!lstat(target,&st)) {
+-        if (!S_ISREG(st.st_mode)) { fail("Имя в Img_Gen занято папкой или ссылкой."); goto done; }
++        if (!S_ISREG(st.st_mode)) { fail(TR("Имя в Img_Gen занято папкой или ссылкой.","Name in Img_Gen belongs to a directory or link.")); goto done; }
+         if (st.st_dev==original.st_dev && st.st_ino==original.st_ino) {
+-            fail("Этот файл уже находится в Img_Gen под именем ROM."); goto done;
++            fail(TR("Этот файл уже находится в Img_Gen под именем ROM.","This file already has the ROM name in Img_Gen.")); goto done;
+         }
+         if (!overwrite) { ok=2; goto done; }
+-    } else if (errno!=ENOENT) { fail("Не удалось проверить файл в Img_Gen."); goto done; }
++    } else if (errno!=ENOENT) { fail(TR("Не удалось проверить файл в Img_Gen.","Could not check file in Img_Gen.")); goto done; }
+     if (!unchanged(source,version)) goto done;
+     if (!canvas) {
+         ok=copy_verified(source,target,dir,version);
+@@ -226,7 +227,7 @@
+         ok=start_temp(&t,dir) && write_png(t.f,&out) && flush_temp(&t) &&
+             !fseek(t.f,0,SEEK_SET) && read_png(t.f,&check);
+         if (ok && (check.w!=CW || check.h!=CH || memcmp(check.p,canvas,CW*CH*sizeof(Pixel))))
+-            ok=fail("Проверка записанного PNG не пройдена.");
++            ok=fail(TR("Проверка записанного PNG не пройдена.","Saved PNG failed verification."));
+         if (ok) ok=unchanged(source,version) && publish(&t,target,dir);
+     }
+ done:
+diff -ruN upstream/src/ui.c lang/src/ui.c
+--- upstream/src/ui.c	2026-12-09 21:47:03.625571092 +0500
++++ lang/src/ui.c	2026-12-09 21:47:55.484069129 +0500
+@@ -1,3 +1,4 @@
++#include "i18n.h"
+ #include "ui.h"
+ #include <signal.h>
+ #include <stdlib.h>
+@@ -203,7 +204,7 @@
+         int width=!t->alignment && t->width ? t->width : CW+clamp(-x,0,8192);
+         label(x,(CH-8*height)/2+i*height,width,f,start+i==b->row ? t->active : t->inactive,name);
+     }
+-    const char *names[]={"Перемещение","Открыть","Назад","В избранное"};
++    const char *names[]={TR("Перемещение","Move"),TR("Открыть","Open"),TR("Назад","Back"),TR("В избранное","Add to favorites")};
+     for (int i=0;i<4;i++) {
+         if (i && !t->buttons[i].p) label(button_x[i]+7,433,20,font,BG,button_letters[i]);
+         if (t->labels) {
