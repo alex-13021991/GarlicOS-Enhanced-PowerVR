@@ -1,0 +1,407 @@
+diff -ruN upstream/src/i18n.h lang/i18n.h
+--- upstream/src/i18n.h	1970-01-01 05:00:00.000000000 +0500
++++ lang/i18n.h	2026-12-10 10:41:43.776454501 +0500
+@@ -0,0 +1,4 @@
++#pragma once
++#include "language.h"
++extern AppLanguage ui_language;
++#define TR(ru,en) (ui_language==APP_RU ? (ru) : (en))
+diff -ruN upstream/src/language.c lang/language.c
+--- upstream/src/language.c	1970-01-01 05:00:00.000000000 +0500
++++ lang/language.c	2026-12-10 10:41:43.716517741 +0500
+@@ -0,0 +1,108 @@
++#include "language.h"
++#include <errno.h>
++#include <fcntl.h>
++#include <limits.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
++int app_directory(char *out,size_t size) {
++    if (!out || size<2) return 0;
++    ssize_t n=readlink("/proc/self/exe",out,size-1);
++    if (n<=0 || (size_t)n>=size-1) return 0;
++    out[n]=0;
++    char *p=strrchr(out,'/');
++    if (!p) return 0;
++    if (p==out) p++;
++    *p=0;
++    return 1;
++}
++static int read_text(const char *path,char *out,size_t cap) {
++    int fd=open(path,O_RDONLY|O_NONBLOCK);
++    if (fd<0) return 0;
++    struct stat st;
++    size_t used=0;
++    int ok=!fstat(fd,&st) && S_ISREG(st.st_mode);
++    while (ok && used<cap-1) {
++        ssize_t n=read(fd,out+used,cap-1-used);
++        if (n<0 && errno==EINTR) continue;
++        if (n<0) { ok=0; break; }
++        if (!n) break;
++        used+=(size_t)n;
++    }
++    char extra;
++    if (ok && used==cap-1 && read(fd,&extra,1)!=0) ok=0;
++    close(fd);
++    if (!ok || memchr(out,0,used)) return 0;
++    out[used]=0;
++    return 1;
++}
++static char *trim(char *s) {
++    while (*s==' ' || *s=='\t' || *s=='\r' || *s=='\n') s++;
++    size_t n=strlen(s);
++    while (n && (s[n-1]==' ' || s[n-1]=='\t' || s[n-1]=='\r' || s[n-1]=='\n')) s[--n]=0;
++    return s;
++}
++static char *bom(char *s) { return !strncmp(s,"\xef\xbb\xbf",3) ? s+3 : s; }
++static int shell_language(const char *path,AppLanguage *out) {
++    char text[512];
++    if (!path || !read_text(path,text,sizeof text)) return 0;
++    char *s=trim(bom(text));
++    if (!strcmp(s,"Русский язык")) { *out=APP_RU; return 1; }
++    /* Verified against the supplied firmware's CFW/lang JSON filenames. */
++    static const char *names[]={"English","Bahasa Indonesia","Català","Deutsch",
++        "Español","Filipino","Français","Italiano","Nederlands","Português (Brasil)",
++        "Português","Tiếng Việt","Ελληνικά","Български","ไทย","日本語","简体中文","繁體中文"};
++    for (size_t i=0;i<sizeof names/sizeof *names;i++)
++        if (!strcmp(s,names[i])) { *out=APP_EN; return 1; }
++    return 0;
++}
++static AppLanguage ini_language(char *text) {
++    int general=0,found=0,bad=0;
++    AppLanguage result=APP_EN;
++    char *save=NULL;
++    for (char *line=strtok_r(bom(text),"\n",&save);line;line=strtok_r(NULL,"\n",&save)) {
++        char *s=trim(line);
++        if (!*s || *s==';' || *s=='#') continue;
++        if (*s=='[') {
++            general=!strcmp(s,"[General]");
++            if (!strchr(s,']')) bad=1;
++            continue;
++        }
++        if (!general) continue;
++        char *eq=strchr(s,'=');
++        if (!eq) { bad=1; continue; }
++        *eq=0;
++        if (strcmp(trim(s),"language")) continue;
++        char *value=trim(eq+1);
++        if (found++) bad=1;
++        if (!strcmp(value,"ru")) result=APP_RU;
++        else if (!strcmp(value,"en")) result=APP_EN;
++        else bad=1;
++    }
++    return found && !bad ? result : APP_EN;
++}
++AppLanguage app_language_detect(const char *shell_flag,const char *local_dir) {
++    AppLanguage result;
++    if (shell_language(shell_flag,&result)) return result;
++    char path[PATH_MAX],text[8192];
++    if (!local_dir || local_dir[0]!='/' ||
++        snprintf(path,sizeof path,"%s/config.ini",local_dir)>=(int)sizeof path) return APP_EN;
++    struct stat st;
++    if (!lstat(path,&st)) return read_text(path,text,sizeof text) ? ini_language(text) : APP_EN;
++    if (errno!=ENOENT) return APP_EN;
++    /* Never truncate an existing INI, including a concurrent creation. */
++    int fd=open(path,O_WRONLY|O_CREAT|O_EXCL,0644);
++    if (fd>=0) {
++        const char initial[]="[General]\nlanguage=en\n";
++        size_t pos=0;
++        while (pos<sizeof initial-1) {
++            ssize_t n=write(fd,initial+pos,sizeof initial-1-pos);
++            if (n<0 && errno==EINTR) continue;
++            if (n<=0) break;
++            pos+=(size_t)n;
++        }
++        close(fd);
++    } else if (errno==EEXIST && read_text(path,text,sizeof text)) return ini_language(text);
++    return APP_EN;
++}
+diff -ruN upstream/src/language.h lang/language.h
+--- upstream/src/language.h	1970-01-01 05:00:00.000000000 +0500
++++ lang/language.h	2026-12-10 10:41:43.716517741 +0500
+@@ -0,0 +1,16 @@
++#ifndef APP_LANGUAGE_H
++#define APP_LANGUAGE_H
++#include <stddef.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++typedef enum { APP_EN, APP_RU } AppLanguage;
++/* Resolve /proc/self/exe, independent of CWD, symlinks used to launch, and env. */
++int app_directory(char *out, size_t size);
++/* shell_flag and local_dir are absolute paths. Shell is read-only.
++   Existing INI files are never modified; creation failures return APP_EN. */
++AppLanguage app_language_detect(const char *shell_flag, const char *local_dir);
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff -ruN upstream/src/main.c lang/main.c
+--- upstream/src/main.c	2026-12-10 10:41:43.686549361 +0500
++++ lang/main.c	2026-12-10 10:41:43.776454501 +0500
+@@ -1,3 +1,5 @@
++#include "i18n.h"
++#include <unistd.h>
+ #include "ui.h"
+ #include "screens.h"
+ #include "catalog.h"
+@@ -39,24 +41,24 @@
+     catalog_dirty=1;
+     if (shown.completed && !report_matches(&shown,volumes)) memset(&shown,0,sizeof(shown));
+     if (!volumes[0].present && !volumes[1].present) {
+-        snprintf(status,sizeof(status),"Карты памяти недоступны");return;
++        snprintf(status,sizeof(status),TR("Карты памяти недоступны","Memory cards unavailable"));return;
+     }
+     memset(&pending,0,sizeof(pending));pending.detailed=full;
+     memcpy(scan_volumes,volumes,sizeof(volumes));
+     cancel_flag=finished=stage=0;
+     worker=SDL_CreateThread(scan_worker,NULL);
+     if (!worker) {
+-        snprintf(status,sizeof(status),"Не удалось начать сканирование");
++        snprintf(status,sizeof(status),TR("Не удалось начать сканирование","Could not start scan"));
+     }
+ }
+ static void describe_report(void) {
+     unsigned errors=shown.cards[0].errors+shown.cards[1].errors;
+-    if (errors) {snprintf(status,sizeof(status),"Данные неполные · пропусков: %u",errors);return;}
+-    if (!shown.detailed) {snprintf(status,sizeof(status),"A — рассчитать размеры файлов на обеих картах");return;}
++    if (errors) {snprintf(status,sizeof(status),TR("Данные неполные · пропусков: %u","Partial data · skipped: %u"),errors);return;}
++    if (!shown.detailed) {snprintf(status,sizeof(status),TR("A — рассчитать размеры файлов на обеих картах","A — calculate file sizes on both cards"));return;}
+     char date[64]="";
+     struct tm *tm=localtime(&shown.completed);
+     if (tm) strftime(date,sizeof(date),"%d.%m.%Y %H:%M",tm);
+-    snprintf(status,sizeof(status),"%s%s%s",from_cache?"Сохранённый результат":"Полное сканирование",
++    snprintf(status,sizeof(status),"%s%s%s",from_cache?TR("Сохранённый результат","Cached result"):TR("Полное сканирование","Full scan"),
+              date[0]?" · ":"",date);
+ }
+ static void finish_scan(void) {
+@@ -65,11 +67,11 @@
+     catalog_dirty=1;
+     if (shown.completed && !report_matches(&shown,volumes)) memset(&shown,0,sizeof(shown));
+     if (cancel_flag || !ok) {
+-        snprintf(status,sizeof(status),cancel_flag?"Сканирование отменено":"Сканирование прервано · A повторить");return;
++        snprintf(status,sizeof(status),cancel_flag?TR("Сканирование отменено","Scan canceled"):TR("Сканирование прервано · A повторить","Scan interrupted · A to retry"));return;
+     }
+     if (!report_matches(&pending,volumes)) {
+         memset(&shown,0,sizeof(shown));
+-        snprintf(status,sizeof(status),"Карты изменились · A повторить");return;
++        snprintf(status,sizeof(status),TR("Карты изменились · A повторить","Cards changed · A to retry"));return;
+     }
+     memcpy(&shown,&pending,sizeof(shown));from_cache=0;
+     if (shown.detailed) cache_save(&shown);
+@@ -87,8 +89,13 @@
+     if (selection!=CARD_BOTH && !volumes[selection].present && volumes[1-selection].present)
+         selection=1-selection;
+ }
++AppLanguage ui_language;
+ int main(void) {
+-    if (!ui_init("System Info RU")) return 1;
++    char dir[4096];
++    int found=app_directory(dir,sizeof dir);
++    ui_language=app_language_detect("/mnt/mmc/CFW/language.flag",found ? dir : NULL);
++    if(found && chdir(dir)) return 1;
++    if (!ui_init("System Info")) return 1;
+     int dirty=1,running=1;
+     Uint32 next_system=0,next_progress=0;
+     read_volumes(volumes);
+@@ -104,8 +111,8 @@
+         if (worker && (Sint32)(now-next_progress)>=0) {
+             snprintf(status,sizeof(status),"TF%d · %s",
+                 1+__atomic_load_n(&stage,__ATOMIC_RELAXED),
+-                cancel_flag?"Отменяем сканирование…":pending.detailed?
+-                "Считаем файлы и их размеры…":"Считаем игры и файлы…");
++                cancel_flag?TR("Отменяем сканирование…","Canceling scan…"):pending.detailed?
++                TR("Считаем файлы и их размеры…","Counting files and sizes…"):TR("Считаем игры и файлы…","Counting games and files…"));
+             next_progress=now+250;dirty=1;
+         }
+         if (dirty) {
+diff -ruN upstream/src/screens.c lang/screens.c
+--- upstream/src/screens.c	2026-12-10 10:41:43.686549361 +0500
++++ lang/screens.c	2026-12-10 10:41:43.776454501 +0500
+@@ -1,3 +1,4 @@
++#include "i18n.h"
+ #include "ui.h"
+ #include "screens.h"
+ #include <stdio.h>
+@@ -11,8 +12,8 @@
+ #define METER 0x7999aa
+ 
+ static void heading(int tab) {
+-    page("SYSTEM INFO RU","RG35XX");
+-    const char *names[]={"Система","Хранилище"};
++    page("System Info","RG35XX");
++    const char *names[]={TR("Система","System"),TR("Хранилище","Storage")};
+     for (int i=0;i<2;i++) {
+         int x=18+i*305;
+         box(x,63,298,35,i==tab?SELECTED:PANEL);
+@@ -28,20 +29,20 @@
+     if (n<0) snprintf(out,cap,"—"); else snprintf(out,cap,"%d %s",n,unit);
+ }
+ static void volume_text(char *dst,size_t len,const Volume *v) {
+-    if (!v->present) {snprintf(dst,len,"Карта отсутствует");return;}
+-    if (!v->total) {snprintf(dst,len,"Объём недоступен");return;}
++    if (!v->present) {snprintf(dst,len,TR("Карта отсутствует","Card missing"));return;}
++    if (!v->total) {snprintf(dst,len,TR("Объём недоступен","Capacity unavailable"));return;}
+     char used[48],all[48];
+     format_bytes(used,sizeof(used),v->available);format_bytes(all,sizeof(all),v->total);
+-    snprintf(dst,len,"%s из %s свободно",used,all);
++    snprintf(dst,len,TR("%s из %s свободно","%s free of %s"),used,all);
+ }
+ static const char *platform_label(const char *name,char *dst,size_t len) {
+-    static const struct {const char *folder,*system;} known[]={
++    const struct {const char *folder,*system;} known[]={
+         {"FC","NES"},{"SFC","Super Nintendo"},{"MD","Mega Drive"},{"GG","Game Gear"},
+         {"PS","PlayStation"},{"PS1","PlayStation"},{"GB","Game Boy"},{"GBC","Game Boy Color"},
+         {"GBA","Game Boy Advance"},{"PCE","PC Engine"},{"SMS","Master System"},
+         {"MS","Master System"},{"VB","Virtual Boy"},{"WS","WonderSwan"},
+         {"WSC","WonderSwan Color"},{"NGP","Neo Geo Pocket"},{"NGC","Neo Geo Pocket Color"},
+-        {"PORTS","Порты"}
++        {"PORTS",TR("Порты","Ports")}
+     };
+     for (size_t i=0;i<sizeof(known)/sizeof(known[0]);i++) if (!strcasecmp(name,known[i].folder)) {
+         snprintf(dst,len,"%s · %s",name,known[i].system);return dst;
+@@ -51,10 +52,10 @@
+ void draw_system(const System *s,const Volume volumes[2]) {
+     char line[240],val[64],freq[64];
+     heading(0);
+-    text(18,110,"ПРОЦЕССОР",small,C_ACCENT,290);
+-    text(333,110,"ОПЕРАТИВНАЯ ПАМЯТЬ",small,C_ACCENT,289);
++    text(18,110,TR("ПРОЦЕССОР","PROCESSOR"),small,C_ACCENT,290);
++    text(333,110,TR("ОПЕРАТИВНАЯ ПАМЯТЬ","MEMORY"),small,C_ACCENT,289);
+     box(18,138,292,99,PANEL); box(330,138,292,99,PANEL);
+-    reading(freq,sizeof(freq),s->mhz,"МГц"); reading(val,sizeof(val),s->load,"%");
++    reading(freq,sizeof(freq),s->mhz,TR("МГц","MHz")); reading(val,sizeof(val),s->load,"%");
+     text(30,148,s->cpu,font,C_TEXT,268);
+     snprintf(line,sizeof(line),"%s   ·   %s",freq,val);
+     text(30,185,line,small,C_MUTED,268);
+@@ -62,17 +63,17 @@
+     int ram=-1;
+     if (s->ram_total>0 && s->ram_avail>=0) {
+         long used=s->ram_total-s->ram_avail;
+-        snprintf(line,sizeof(line),"%ld из %ld МиБ занято",used/1024,s->ram_total/1024);
++        snprintf(line,sizeof(line),TR("%ld из %ld МиБ занято","%ld of %ld MiB used"),used/1024,s->ram_total/1024);
+         ram=(int)(100*used/s->ram_total);
+-        snprintf(val,sizeof(val),"%ld МиБ доступно",s->ram_avail/1024);
+-    } else {snprintf(line,sizeof(line),"—");snprintf(val,sizeof(val),"Нет показаний");}
++        snprintf(val,sizeof(val),TR("%ld МиБ доступно","%ld MiB available"),s->ram_avail/1024);
++    } else {snprintf(line,sizeof(line),"—");snprintf(val,sizeof(val),TR("Нет показаний","No reading"));}
+     text(342,148,line,font,C_TEXT,268);text(342,185,val,small,C_MUTED,268);
+     meter(342,219,268,ram);
+-    text(18,248,"Ядро Linux",small,C_MUTED,110); text(132,246,s->kernel,font,C_TEXT,180);
+-    text(330,248,"Время работы",small,C_MUTED,126); text(461,246,s->uptime,font,C_TEXT,160);
+-    text(18,282,"Аккумулятор",small,C_MUTED,118);
++    text(18,248,TR("Ядро Linux","Linux kernel"),small,C_MUTED,110); text(132,246,s->kernel,font,C_TEXT,180);
++    text(330,248,TR("Время работы","Uptime"),small,C_MUTED,126); text(461,246,s->uptime,font,C_TEXT,160);
++    text(18,282,TR("Аккумулятор","Battery"),small,C_MUTED,118);
+     reading(val,sizeof(val),s->battery,"%");text(144,280,val,font,C_TEXT,140);
+-    text(330,282,"Темп. CPU",small,C_MUTED,126);
++    text(330,282,TR("Темп. CPU","CPU temp."),small,C_MUTED,126);
+     reading(val,sizeof(val),s->temperature,"°C");text(461,280,val,font,C_TEXT,160);
+     box(18,316,604,1,BORDER);
+     for (int i=0;i<2;i++) {
+@@ -81,15 +82,15 @@
+         volume_text(line,sizeof(line),volumes+i);
+         text(88,y,line,font,C_TEXT,524);
+     }
+-    text(18,416,"Для оригинальной RG35XX с GarlicOS 1.4.9",small,C_MUTED,604);
+-    footer("L1/R1 Вкладки      A Обновить      B Выход");
++    text(18,416,TR("Для оригинальной RG35XX с GarlicOS Enhanced PowerVR","Original RG35XX with GarlicOS Enhanced PowerVR"),small,C_MUTED,604);
++    footer(TR("L1/R1 Вкладки      A Обновить      B Выход","L1/R1 Tabs      A Refresh      B Exit"));
+     flip();
+ }
+ void draw_storage(const Catalog *c,int slot,const Report *r,int platforms,int top,
+                   SortMode sort,const char *status,int busy) {
+-    static const char *const card_names[CARD_VIEW_COUNT]={"TF1","TF2","Обе карты"};
++    const char *const card_names[CARD_VIEW_COUNT]={"TF1","TF2",TR("Обе карты","Both cards")};
+     static const int card_widths[CARD_VIEW_COUNT]={60,60,112};
+-    const char *const names[]={"Игры · всего","Приложения","Сохранения игр","Состояния эмулятора","Скриншоты","Файлы BIOS"};
++    const char *const names[]={TR("Игры · всего","Total games"),TR("Приложения","Applications"),TR("Сохранения игр","Game saves"),TR("Состояния эмулятора","Save states"),TR("Скриншоты","Screenshots"),TR("Файлы BIOS","BIOS files")};
+     char buf[200];
+     heading(1);
+     int x=18;
+@@ -99,16 +100,16 @@
+         x+=card_widths[i]+8;
+     }
+     if (!c->volume.present) {
+-        center(18,226,604,slot==CARD_BOTH?"Карты памяти недоступны":"Карта отсутствует",font,C_TEXT);
+-        if (slot!=CARD_BOTH) center(18,266,604,"← →  Выбрать другую карту",small,C_MUTED);
++        center(18,226,604,slot==CARD_BOTH?TR("Карты памяти недоступны","Memory cards unavailable"):TR("Карта отсутствует","Card missing"),font,C_TEXT);
++        if (slot!=CARD_BOTH) center(18,266,604,TR("← →  Выбрать другую карту","← →  Select another card"),small,C_MUTED);
+     } else {
+         volume_text(buf,sizeof(buf),&c->volume);
+         text(x+6,114,buf,small,C_TEXT,622-(x+6));
+-        const char *first="СВОДКА",*count="Количество",*size="Размер";
++        const char *first=TR("СВОДКА","SUMMARY"),*count=TR("Количество","Count"),*size=TR("Размер","Size");
+         if (platforms) {
+-            first=sort==SORT_PLATFORM?"ПЛАТФОРМЫ ↑":"ПЛАТФОРМЫ";
+-            if (sort==SORT_COUNT) count="Количество ↓";
+-            if (sort==SORT_SIZE) size="Размер ↓";
++            first=sort==SORT_PLATFORM?TR("ПЛАТФОРМЫ ↑","PLATFORMS ↑"):TR("ПЛАТФОРМЫ","PLATFORMS");
++            if (sort==SORT_COUNT) count=TR("Количество ↓","Count ↓");
++            if (sort==SORT_SIZE) size=TR("Размер ↓","Size ↓");
+         }
+         text(22,156,first,small,C_ACCENT,299);
+         text(333,156,count,small,C_ACCENT,141);
+@@ -117,8 +118,8 @@
+         int rows=platforms?(int)c->nplatforms:CATEGORY_COUNT;
+         if (top>rows-PLATFORM_ROWS) top=rows-PLATFORM_ROWS;
+         if (top<0) top=0;
+-        if (!r->completed) center(18,246,604,busy?"Подсчитываем файлы…":"Статистика ещё не собрана",font,C_TEXT);
+-        else if (!rows) center(18,246,604,"Платформ с играми не найдено",font,C_TEXT);
++        if (!r->completed) center(18,246,604,busy?TR("Подсчитываем файлы…","Counting files…"):TR("Статистика ещё не собрана","No statistics yet"),font,C_TEXT);
++        else if (!rows) center(18,246,604,TR("Платформ с играми не найдено","No platforms with games found"),font,C_TEXT);
+         else for (int i=top;i<rows && i<top+PLATFORM_ROWS;i++) {
+             const Measure *m=platforms?&c->platforms[i].files:&c->category[i];
+             int y=187+35*(i-top);
+@@ -137,11 +138,11 @@
+     }
+     text(18,411,status,small,C_MUTED,604);
+     if (platforms) {
+-        footer(busy?"←→ Карта   ↑↓ Список   X Сводка   Y Сортировка   B Отмена":
+-                    "←→ Карта   ↑↓ Список   X Сводка   Y Сортировка   A Скан   B Выход");
++        footer(busy?TR("←→ Карта   ↑↓ Список   X Сводка   Y Сортировка   B Отмена","←→ Card   ↑↓ List   X Summary   Y Sort   B Cancel"):
++                    TR("←→ Карта   ↑↓ Список   X Сводка   Y Сортировка   A Скан   B Выход","←→ Card   ↑↓ List   X Summary   Y Sort   A Scan   B Exit"));
+     } else {
+-        footer(busy?"←→ Карта   X Платформы   B Отмена":
+-                    "←→ Карта   X Платформы   A Сканировать   B Выход");
++        footer(busy?TR("←→ Карта   X Платформы   B Отмена","←→ Card   X Platforms   B Cancel"):
++                    TR("←→ Карта   X Платформы   A Сканировать   B Выход","←→ Card   X Platforms   A Scan   B Exit"));
+     }
+     flip();
+ }
+diff -ruN upstream/src/storage.c lang/storage.c
+--- upstream/src/storage.c	2026-12-10 10:41:43.686549361 +0500
++++ lang/storage.c	2026-12-10 10:41:43.776454501 +0500
+@@ -1,3 +1,4 @@
++#include "i18n.h"
+ #include "storage.h"
+ #include <ctype.h>
+ #include <dirent.h>
+@@ -14,7 +15,7 @@
+ #endif
+ enum { MAX_DEPTH = 48 };
+ void format_bytes(char *dst,size_t cap,uint64_t n) {
+-    const char *units[]={"Б","КиБ","МиБ","ГиБ","ТиБ"};
++    const char *units[]={TR("Б","B"),TR("КиБ","KiB"),TR("МиБ","MiB"),TR("ГиБ","GiB"),TR("ТиБ","TiB")};
+     int i=0;
+     double value=(double)n;
+     while (value>=1024.0 && i<4) { value/=1024.0; i++; }
+diff -ruN upstream/src/system.c lang/system.c
+--- upstream/src/system.c	2026-12-10 10:41:43.686549361 +0500
++++ lang/system.c	2026-12-10 10:41:43.776454501 +0500
+@@ -1,3 +1,4 @@
++#include "i18n.h"
+ #include "system.h"
+ #include <ctype.h>
+ #include <stdio.h>
+@@ -128,7 +129,7 @@
+     s->battery=(int)number("/sys/class/power_supply/battery/capacity");
+     if (s->battery>100) s->battery=-1;
+     long seconds=number("/proc/uptime");
+-    if (seconds>=0) snprintf(s->uptime,sizeof(s->uptime),"%ld ч %02ld мин",seconds/3600,(seconds/60)%60);
++    if (seconds>=0) snprintf(s->uptime,sizeof(s->uptime),TR("%ld ч %02ld мин","%ld h %02ld min"),seconds/3600,(seconds/60)%60);
+     else snprintf(s->uptime,sizeof(s->uptime),"—");
+     memory(s);
+ }
