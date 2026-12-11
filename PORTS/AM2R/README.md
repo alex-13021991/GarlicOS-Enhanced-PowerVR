@@ -63,7 +63,6 @@ The launcher prepares game data on first launch. It requires `unzip`, `zip`, `md
 - [JohnnyonFlame](https://github.com/JohnnyonFlame/droidports) — original RG35XX port and DroidPorts.
 - Miepee — upstream AM2R port contributions.
 - Original game developers — game and assets.
-- GarlicOS Enhanced PowerVR — launcher compatibility changes.
 
 This folder contains only an adapted launcher, not game data or executable binaries. DroidPorts is licensed under [GPL-3.0](https://github.com/JohnnyonFlame/droidports); see the accompanying [GPL-3.0 text](GPL-3.0.txt). Game assets and other components retain their respective licenses.
 

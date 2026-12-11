@@ -93,7 +93,6 @@ is required.
 - Poke53280 / Eiswuxe — original game.
 - Hurrican contributors — game engine development.
 - JohnnyonFlame — original RG35XX port.
-- GarlicOS Enhanced PowerVR — compatibility patch.
 
 Only compatibility modifications are hosted in this repository.
 The original game and its resources are distributed separately.

@@ -58,7 +58,6 @@ Uses `spelunkyclassichd/gamedata/spelunky_classic_hd-android-armv7.apk` from the
 
 - [JohnnyonFlame](https://github.com/JohnnyonFlame/droidports) — original RG35XX port and DroidPorts.
 - Original game developers — game and assets.
-- GarlicOS Enhanced PowerVR — launcher compatibility changes.
 
 This folder contains only an adapted launcher, not game data or executable binaries. DroidPorts is licensed under [GPL-3.0](https://github.com/JohnnyonFlame/droidports); see the accompanying [GPL-3.0 text](GPL-3.0.txt). Game assets and other components retain their respective licenses.
 
