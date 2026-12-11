@@ -1,6 +1,6 @@
 # Hurrican — GarlicOS Enhanced PowerVR
 
-**Compatibility Patch v1.0.0**
+**Compatibility Patch v1.0.1**
 
 ## 🇷🇺 Описание
 
@@ -18,12 +18,13 @@ RG35XX (2022) под прошивку GarlicOS Enhanced PowerVR.
 - Корректная вертикальная синхронизация.
 - Поддержка SDL2 PowerVR 0.1.0.
 - Регулировка громкости физическими кнопками.
+- Логирование скрипта отключено по умолчанию.
 - Оригинальный игровой движок и ресурсы не изменены.
 
 ### Скачать
 
 - [Скачать оригинальную игру v0.1 (ZIP)](https://github.com/JohnnyonFlame/Hurrican/releases/download/0.1/HurricanPkg_v0.1.zip)
-- [Скачать патч v1.0.0 (ZIP)](BuildApp/Hurrican-Patch-1.0.0.zip?raw=true)
+- [Скачать патч v1.0.1 (ZIP)](BuildApp/Hurrican-Patch-1.0.1.zip?raw=true)
 - [Исходный код оригинального порта](https://github.com/JohnnyonFlame/Hurrican/tree/0.1)
 - [Страница оригинального порта](https://github.com/JohnnyonFlame/Hurrican)
 - [Страница оригинального релиза](https://github.com/JohnnyonFlame/Hurrican/releases/tag/0.1)
@@ -57,12 +58,13 @@ Anbernic RG35XX (2022) to GarlicOS Enhanced PowerVR.
 - Correct vertical synchronization.
 - SDL2 PowerVR 0.1.0 support.
 - Working hardware volume controls.
+- Launcher logging is disabled by default.
 - Original game executable and assets remain unchanged.
 
 ### Downloads
 
 - [Download original game v0.1 (ZIP)](https://github.com/JohnnyonFlame/Hurrican/releases/download/0.1/HurricanPkg_v0.1.zip)
-- [Download compatibility patch v1.0.0 (ZIP)](BuildApp/Hurrican-Patch-1.0.0.zip?raw=true)
+- [Download compatibility patch v1.0.1 (ZIP)](BuildApp/Hurrican-Patch-1.0.1.zip?raw=true)
 - [Original port source code](https://github.com/JohnnyonFlame/Hurrican/tree/0.1)
 - [Original port repository](https://github.com/JohnnyonFlame/Hurrican)
 - [Original release page](https://github.com/JohnnyonFlame/Hurrican/releases/tag/0.1)
