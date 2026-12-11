@@ -70,3 +70,156 @@ when necessary.
 
 This section is under active development and will gradually
 be expanded with new game ports and improvements.
+
+---
+
+## 🇷🇺 Стандарт запуска PowerVR-портов
+
+Все нативные игровые порты, использующие аппаратное
+ускорение PowerVR, должны запускаться через системный
+загрузчик `/usr/sbin/powervr-run`.
+
+### Назначение powervr-run
+
+- Проверка готовности графической подсистемы PowerVR.
+- Проверка наличия загруженного драйвера GPU.
+- Проверка доступности дисплея.
+- Защита от одновременного запуска PowerVR-приложений.
+- Подготовка framebuffer перед запуском игры.
+- Восстановление и очистка framebuffer после выхода.
+
+### Конфигурация framebuffer
+
+| Параметр | GarlicOS | PowerVR |
+|---|---|---|
+| Физическое разрешение | 640x480 | 640x480 |
+| Виртуальное разрешение | 640x1440 | 640x960 |
+| Глубина цвета | 16 bpp | 32 bpp |
+
+Управление framebuffer выполняется системным загрузчиком.
+Игровые скрипты не должны дублировать эти операции.
+
+### Пример стандартного скрипта запуска
+
+```sh
+#!/bin/sh
+
+GAMEDIR="$(cd "$(dirname "$0")/game" && pwd)" || exit 1
+cd "$GAMEDIR" || exit 1
+
+unset LD_PRELOAD LD_LIBRARY_PATH DISPLAY
+
+export HOME="$GAMEDIR"
+
+SDL2DIR="/mnt/mmc/CFW/SDL2-PowerVR-0.1.0/lib"
+
+exec /usr/sbin/powervr-run env \
+    LD_LIBRARY_PATH="$SDL2DIR" \
+    SDL_VIDEODRIVER=powervr \
+    SDL_AUDIODRIVER=alsa \
+    SDL_RG35XX_VOLUME_KEYS=1 \
+    ./game
+```
+
+Переменные LD_LIBRARY_PATH и LD_PRELOAD необходимо
+передавать через env после powervr-run, поскольку
+системный загрузчик очищает унаследованное
+библиотечное окружение.
+
+Дополнительные библиотеки, параметры рендеринга,
+настройки контроллера и аргументы запуска определяются
+индивидуально для каждого игрового движка.
+
+### Общие требования
+
+- Нативное окружение glibc ARM hard-float.
+- Использование SDL2 PowerVR 0.1.0 (SDL 2.28.4).
+- Отсутствие конфликтов с окружением uClibc GarlicOS.
+- Корректная вертикальная синхронизация.
+- Поддержка физических кнопок консоли.
+- Регулировка громкости.
+- Корректное завершение приложения.
+- Повторный и последовательный запуск игр без перезагрузки.
+- Отключение дополнительного логирования по умолчанию.
+- Отсутствие необязательных изменений системных настроек.
+- Соблюдение лицензий оригинальных проектов.
+
+Данный стандарт относится к портам с аппаратным
+ускорением PowerVR. Игры с программным рендерингом
+не обязаны использовать powervr-run.
+
+---
+
+## 🇬🇧 PowerVR Port Launch Standard
+
+All native game ports using PowerVR hardware acceleration
+must be launched through the system wrapper
+`/usr/sbin/powervr-run`.
+
+### Purpose of powervr-run
+
+- PowerVR graphics subsystem readiness checks.
+- GPU driver availability checks.
+- Display availability checks.
+- Prevention of simultaneous PowerVR applications.
+- Framebuffer preparation before game launch.
+- Framebuffer restoration and clearing on exit.
+
+### Framebuffer Configuration
+
+| Parameter | GarlicOS | PowerVR |
+|---|---|---|
+| Physical resolution | 640x480 | 640x480 |
+| Virtual resolution | 640x1440 | 640x960 |
+| Color depth | 16 bpp | 32 bpp |
+
+Framebuffer management is handled by the system wrapper.
+Game launch scripts should not duplicate these operations.
+
+### Standard Launch Script Example
+
+```sh
+#!/bin/sh
+
+GAMEDIR="$(cd "$(dirname "$0")/game" && pwd)" || exit 1
+cd "$GAMEDIR" || exit 1
+
+unset LD_PRELOAD LD_LIBRARY_PATH DISPLAY
+
+export HOME="$GAMEDIR"
+
+SDL2DIR="/mnt/mmc/CFW/SDL2-PowerVR-0.1.0/lib"
+
+exec /usr/sbin/powervr-run env \
+    LD_LIBRARY_PATH="$SDL2DIR" \
+    SDL_VIDEODRIVER=powervr \
+    SDL_AUDIODRIVER=alsa \
+    SDL_RG35XX_VOLUME_KEYS=1 \
+    ./game
+```
+
+LD_LIBRARY_PATH and LD_PRELOAD must be passed through
+env after powervr-run because the system wrapper
+clears the inherited library environment.
+
+Additional libraries, rendering parameters, controller
+settings, and launch arguments depend on the
+requirements of each game engine.
+
+### General Requirements
+
+- Native glibc ARM hard-float environment.
+- SDL2 PowerVR 0.1.0 (SDL 2.28.4).
+- No conflicts with the GarlicOS uClibc environment.
+- Correct vertical synchronization.
+- Hardware button support.
+- Hardware volume control.
+- Clean application termination.
+- Repeated and sequential game launches without rebooting.
+- Additional debug logging disabled by default.
+- No unnecessary modifications to system settings.
+- Compliance with original project licenses.
+
+This standard applies to hardware-accelerated PowerVR
+ports. Software-rendered games are not required
+to use powervr-run.
