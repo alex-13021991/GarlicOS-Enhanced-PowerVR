@@ -2,7 +2,9 @@
 
 Original RG35XX • GarlicOS Enhanced PowerVR. [Русский](README-RU.md)
 
-**Current build** [Test12 Client Arrays](BuildApp/PvZ-GPU-Test12.zip). Extract Roms to your card. Add your own main_mmp.pak and properties/ next to launch.sh in Roms/PORTS/PlantsVsZombiesGPU-Test12. Close the game before copying save/. The CPU base targets GarlicOS 1.4.9.
+**Current build** [PlantsVsZombies GPU 2.1.16](BuildApp/PvZ-GPU-Game-2.1.16.zip). Extract Roms to your card. Add your own main_mmp.pak and properties/ next to launch.sh in Roms/PORTS/PlantsVsZombies GPU. Close the game before copying save/. The CPU base targets GarlicOS 1.4.9.
+
+Version 2.1.16 was tested on the original RG35XX with logging disabled. [Test saves for 2-1 and 3-7](save/PvZ_save.zip) are separate. Close the game, back up your progress and copy the selected level’s `save` folder into `Roms/PORTS/PlantsVsZombies GPU/`.
 
 [Build / Сборка](docs/BUILD.md) · [Benchmarks](docs/BENCHMARKS.md) · [History](CHANGELOG.md) · [Licenses](LICENSE)
 
@@ -22,7 +24,8 @@ Original RG35XX • GarlicOS Enhanced PowerVR. [Русский](README-RU.md)
 | [012-GPU-Test09](012-GPU-Test09/README.md) | 011 | Accepted | Two players share 198 samples in patched libopenmpt. The second allocation measured about 4.62 MiB on 2-1. |
 | [013-GPU-Test10](013-GPU-Test10/README.md) | 012 | Accepted | 12 MiB soft LRU target for decoded effects. Keep referenced buffers. Removed the 65 MiB log warning. |
 | [014-GPU-Test11](014-GPU-Test11/README.md) | 013 | Diagnostic | Frame timing isolated draw cost and synchronous decoding spikes. One 430 ms frame spent 379 ms decoding. |
-| [015-GPU-Test12](015-GPU-Test12/README.md) | 014 | Current | Client arrays by default. The use-vbo marker restores the original path. Matched 3-7 samples reached 29.71 vs 19.58 FPS. |
+| [015-GPU-Test12](015-GPU-Test12/README.md) | 014 | Profiling | Client arrays by default. The use-vbo marker restores the original path. Matched 3-7 samples reached 29.71 vs 19.58 FPS. |
+| [016-GPU-Game-2.1.16](016-GPU-Game-2.1.16/README.md) | 015 | Game | First gameplay build based on Test12. Client arrays, no profiling or logs. |
 
 This product includes portions of the PopCap Games Framework, © 2005-2009 PopCap Games, Inc. All rights reserved. (http://popcapframework.sourceforge.net/).
 

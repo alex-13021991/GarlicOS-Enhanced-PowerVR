@@ -2,7 +2,9 @@
 
 Оригинальная RG35XX • GarlicOS Enhanced PowerVR. [English](README.md)
 
-**Основная версия** [Test12 Client Arrays](BuildApp/PvZ-GPU-Test12.zip). Распакуйте Roms на карту. Скопируйте свои main_mmp.pak и properties/ рядом с launch.sh в Roms/PORTS/PlantsVsZombiesGPU-Test12. Переносите save/ при закрытой игре. CPU-база рассчитана на GarlicOS 1.4.9.
+**Основная версия** [PlantsVsZombies GPU 2.1.16](BuildApp/PvZ-GPU-Game-2.1.16.zip). Распакуйте Roms на карту. Скопируйте свои main_mmp.pak и properties/ рядом с launch.sh в Roms/PORTS/PlantsVsZombies GPU. Переносите save/ при закрытой игре. CPU-база рассчитана на GarlicOS 1.4.9.
+
+На оригинальной RG35XX подтверждена работа версии 2.1.16 без журналов. [Тестовые сохранения 2-1 и 3-7](save/PvZ_save.zip) упакованы отдельно. Закройте игру, сохраните резервную копию своего прогресса и перенесите папку `save` из выбранного уровня в `Roms/PORTS/PlantsVsZombies GPU/`.
 
 [Build / Сборка](docs/BUILD.md) · [Benchmarks](docs/BENCHMARKS.md) · [History](CHANGELOG.md) · [Licenses](LICENSE)
 
@@ -22,7 +24,8 @@
 | [012-GPU-Test09](012-GPU-Test09/README-RU.md) | 011 | Принята | Два проигрывателя разделяют 198 семплов в локальной libopenmpt. Второй занял около 4,62 МиБ по аллокатору на 2-1. |
 | [013-GPU-Test10](013-GPU-Test10/README-RU.md) | 012 | Принята | Мягкий лимит LRU для эффектов 12 МиБ. Занятые буферы защищены. Убрано предупреждение RSS 65 МиБ. |
 | [014-GPU-Test11](014-GPU-Test11/README-RU.md) | 013 | Диагностика | Профилирование выявило дорогую отрисовку и задержки звука. В одном кадре из 430 мс на декодирование ушло 379 мс. |
-| [015-GPU-Test12](015-GPU-Test12/README-RU.md) | 014 | Основная | По умолчанию Client Arrays. Маркер use-vbo возвращает VBO. На сопоставимых участках 3-7 получено 29,71 против 19,58 FPS. |
+| [015-GPU-Test12](015-GPU-Test12/README-RU.md) | 014 | Профилирование | По умолчанию Client Arrays. Маркер use-vbo возвращает VBO. На сопоставимых участках 3-7 получено 29,71 против 19,58 FPS. |
+| [016-GPU-Game-2.1.16](016-GPU-Game-2.1.16/README-RU.md) | 015 | Игровая | Первая игровая сборка на базе Test12. Client Arrays, без профилирования и журналов. |
 
 This product includes portions of the PopCap Games Framework, © 2005-2009 PopCap Games, Inc. All rights reserved. (http://popcapframework.sourceforge.net/).
 

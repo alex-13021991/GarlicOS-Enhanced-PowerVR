@@ -1,6 +1,6 @@
 # PvZ-GPU · History / История
 
-001 → 002 → 004 → 005 → 008 → 009 → 010 → 011 → 012 → 013 → 014 → 015
+001 → 002 → 004 → 005 → 008 → 009 → 010 → 011 → 012 → 013 → 014 → 015 → 016
 
 001 → 003 · 005 → 006 · 005 → 007 (experimental branches / отдельные эксперименты)
 
@@ -94,3 +94,7 @@ Client arrays by default. The use-vbo marker restores the original path. Matched
 
 По умолчанию Client Arrays. Маркер use-vbo возвращает VBO. На сопоставимых участках 3-7 получено 29,71 против 19,58 FPS.
 
+
+## 016-GPU-Game-2.1.16
+
+PlantsVsZombies GPU • Test12 client arrays, profiling removed. Первая игровая сборка без диагностических журналов. Test12 сохранена для замеров.

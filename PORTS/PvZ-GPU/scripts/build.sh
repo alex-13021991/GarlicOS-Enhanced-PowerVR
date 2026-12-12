@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")/.."
-id=${1:-015}
+id=${1:-016}
 dir=$(./scripts/restore-version.sh "$id" "${2:-.work/$id}")
 cd "$dir"
 if [ "$id" = 001 ]; then
