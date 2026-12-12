@@ -1,0 +1,4 @@
+Interval16 requested=0 status=0 reported=0 fallback_status=0
+Interval16 failed request=0 error=simulated failure
+Interval16 requested=0 status=-1 reported=1 fallback_status=0
+Interval16 requested=1 status=0 reported=1 fallback_status=0

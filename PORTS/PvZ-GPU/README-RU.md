@@ -29,6 +29,7 @@
 | [017-GPU-Test13](017-GPU-Test13/README-RU.md) | 015 | Эксперимент | Кеш состояний GLES2. На RG35XX вызовов меньше, заметного ускорения нет. |
 | [018-GPU-Test14](018-GPU-Test14/README-RU.md) | 017 | Эксперимент | Анализ соседних вызовов GLES2 и размеров пакетов. |
 | [019-GPU-Test15](019-GPU-Test15/README-RU.md) | 018 | Эксперимент | Объединение соседних пакетов GLES2. |
+| [020-GPU-Test16](020-GPU-Test16/README-RU.md) | 019 | Эксперимент | Сравнение интервалов SDL 0 и 1 и распределения времени кадра. |
 
 This product includes portions of the PopCap Games Framework, © 2005-2009 PopCap Games, Inc. All rights reserved. (http://popcapframework.sourceforge.net/).
 

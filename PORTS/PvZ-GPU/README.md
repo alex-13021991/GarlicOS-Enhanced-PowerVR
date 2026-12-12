@@ -29,6 +29,7 @@ Version 2.1.16 was tested on the original RG35XX with logging disabled. [Test sa
 | [017-GPU-Test13](017-GPU-Test13/README.md) | 015 | Experimental | GLES2 state cache versus Test12. Fewer calls, similar FPS on RG35XX. |
 | [018-GPU-Test14](018-GPU-Test14/README.md) | 017 | Experimental | Adjacent GLES2 draws and batch sizes. |
 | [019-GPU-Test15](019-GPU-Test15/README.md) | 018 | Experimental | Adjacent GLES2 batching. |
+| [020-GPU-Test16](020-GPU-Test16/README.md) | 019 | Experimental | SDL swap intervals 0 and 1, frame timing histograms. |
 
 This product includes portions of the PopCap Games Framework, © 2005-2009 PopCap Games, Inc. All rights reserved. (http://popcapframework.sourceforge.net/).
 

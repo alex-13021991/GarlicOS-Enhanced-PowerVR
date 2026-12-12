@@ -112,3 +112,9 @@ PlantsVsZombies GPU • Test12 client arrays, profiling removed. Первая и
 ## 019 GPU Test15
 
 018 → 019. Adjacent batching, use-test14 selects immediate mode. Объединение соседних пакетов с переключением на режим Test14.
+
+## 020 GPU Test16
+
+019 → 020. SDL swap interval comparison and frame timing histograms. Сравнение интервалов 0 и 1 с сохранением пакетной отрисовки Test15.
+
+RG35XX • Test16 — перед игровой сборкой проверить разрывы при начальной панораме уровня. Подробности в [020](../020-GPU-Test16/README-RU.md).
