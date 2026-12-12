@@ -1,0 +1,1 @@
+Original CPU dependency checksums are in CPU-SHA256SUMS. Source archives live inside 001-CPU-1.0.2/vendor and 015-GPU-Test12/vendor to preserve build paths. Git deduplicates identical objects. The GarlicOS sysroot is a private build input.

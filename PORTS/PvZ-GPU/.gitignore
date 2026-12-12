@@ -1,0 +1,8 @@
+.work/
+.gpu-build.log
+*.pak
+*.log
+**/save/
+**/garlicos-1.4.9-sysroot.tar.gz
+*ready-to-play*.zip
+/0*/BuildApp/

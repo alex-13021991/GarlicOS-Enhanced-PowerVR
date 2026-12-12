@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Summarize runs. Weight per-frame numbers by presented frames."""
+import sys,re,csv
+from pathlib import Path
+def report(p):
+ text=p.read_text(errors='replace')
+ def one(rx):
+  m=re.search(rx,text,re.M);return m[1] if m else ''
+ runs=[];row={}
+ for line in text.splitlines():
+  if re.match(r'^(Perf|Time|Test|Memory)\d+ ',line):
+   row.update(re.findall(r'(\w+)=([\w.]+)',line))
+   if line.startswith('Memory'):
+    if 'fps' in row:runs.append(row)
+    row={}
+ game=[r for r in runs if r.get('scene')=='playing']
+ total=lambda key:sum(float(r.get(key,0)) for r in game)
+ count=total('frames')
+ def mean(k):
+  return round(sum(int(r['frames'])*float(r[k]) for r in game)/count,3) if count and all(k in r for r in game) else ''
+ fps=round(1000/mean('mean_ms'),2) if count and mean('mean_ms') else ''
+ ticks=re.findall(r'^Test\d+ fps=([\d.]+)',text,re.M)
+ return dict(file=p.name,all_samples=len(ticks),texture_peak_bytes=max([int(v) for v in re.findall(r'estimated_bytes=(\d+)',text)] or ['']),failed_restores=sum(int(v) for v in re.findall(r'atlas16_failed=(\d+)',text)) if 'atlas16_failed=' in text else '',mode=one(r'^Vertex\d+ mode=(\w+)'),exit=one(r'FINAL EXIT CODE: (\d+)'),samples=len(game),frames=int(count) or '',fps=fps,draw_ms=mean('draw'),swap_ms=mean('swap'),batches=mean('batches_pf'),over100=int(total('over100')) if count else '',peak_rss_kib=max([int(v) for v in re.findall(r'peak_kib=(\d+)',text)] or ['']),audio_pcm_max=max([int(v) for v in re.findall(r'pcm_bytes=(\d+)',text)] or ['']))
+def export(paths,out):
+ result=[report(p) for p in paths]
+ if result:
+  w=csv.DictWriter(out,fieldnames=result[0],lineterminator='\n');w.writeheader();w.writerows(result)
+if __name__=='__main__':
+ if len(sys.argv)<2:sys.exit('Usage: analyze-log.py run.log [other.log ...]')
+ export(map(Path,sys.argv[1:]),sys.stdout)

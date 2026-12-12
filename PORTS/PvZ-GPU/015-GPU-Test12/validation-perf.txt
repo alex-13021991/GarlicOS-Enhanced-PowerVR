@@ -1,0 +1,5 @@
+Perf12 frames=2 over50=1 over100=1 worst_ms=101.00 update_calls=1 waits=1 decodes=0 batches_pf=20.0 binds_pf=0.0 uploads=0 rigs_pf=0.0
+Time12 mean_ms/worst_frame_ms update=4.000/0.000 plants=0.000/0.000 zombies=0.000/0.000 shots=0.000/0.000 draw=50.500/101.000 rig_eval=0.000/0.000 worker_wait=5.500/11.000 swap=0.000/0.000 pace=0.000/0.000 decode=0.000/0.000 images=0.000/0.000 sweep=0.000/0.000 report=0.000/0.000 worst_updates=0 worst_batches=30 worst_uploads=0 worst_decodes=0
+Perf12 frames=1 over50=0 over100=0 worst_ms=20.00 update_calls=0 waits=0 decodes=0 batches_pf=0.0 binds_pf=0.0 uploads=0 rigs_pf=0.0
+Time12 mean_ms/worst_frame_ms update=0.000/0.000 plants=0.000/0.000 zombies=0.000/0.000 shots=0.000/0.000 draw=0.000/0.000 rig_eval=0.000/0.000 worker_wait=0.000/0.000 swap=0.000/0.000 pace=0.000/0.000 decode=0.000/0.000 images=0.000/0.000 sweep=0.000/0.000 report=0.000/0.000 worst_updates=0 worst_batches=0 worst_uploads=0 worst_decodes=0
+

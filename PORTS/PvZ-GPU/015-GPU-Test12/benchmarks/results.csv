@@ -1,0 +1,3 @@
+file,all_samples,texture_peak_bytes,failed_restores,mode,exit,samples,frames,fps,draw_ms,swap_ms,batches,over100,peak_rss_kib,audio_pcm_max
+run.log,26,27590656,0,client,0,18,3238,35.84,14.712,8.02,264.396,27,188708,12333664
+run3.log,27,34015744,0,vbo,0,16,1654,20.55,30.679,9.764,264.104,31,188648,12569856

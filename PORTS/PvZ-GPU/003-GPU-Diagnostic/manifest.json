@@ -1,0 +1,8 @@
+{
+  "id": "003",
+  "parent": "001",
+  "patch": "patches/001-to-003.patch",
+  "tree": "b4c7a3998c91f9f7545ef315b370e248ef338acd",
+  "binary": false,
+  "sha256": "f622572d9fdb3761150deecae358296b8142fc32782ce9f5f2a38e1fcf3cb8da"
+}
