@@ -1,0 +1,11 @@
+Merge21 mode=immediate
+Vertex21 mode=client stride=24
+Video21 requested=320 raster=320x240 mode=fbo
+Video21 requested=400 raster=400x300 mode=fbo
+Video21 requested=480 raster=480x360 mode=fbo
+Video21 requested=640 raster=640x480 mode=direct
+Video21 requested=800 raster=800x600 mode=fbo
+Video21 FBO failed, using direct output
+Video21 requested=99999 raster=640x480 mode=direct
+llvmpipe (LLVM 20.1.2, 256 bits) OpenGL ES 2.0 Mesa 25.2.8-0ubuntu0.24.04.5
+PASS direct, scaled corners, Y orientation, repeated frames and fallback

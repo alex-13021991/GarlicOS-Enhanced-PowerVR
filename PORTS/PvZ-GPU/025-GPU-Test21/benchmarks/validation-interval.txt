@@ -1,0 +1,1 @@
+PASS packaged INI, missing file, invalid settings, BOM/CRLF, 10 combinations

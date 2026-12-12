@@ -2,9 +2,9 @@
 
 Оригинальная RG35XX • GarlicOS Enhanced PowerVR. [English](README.md)
 
-**Основная версия** [PlantsVsZombies GPU 2.1.16](BuildApp/PvZ-GPU-Game-2.1.16.zip). Распакуйте Roms на карту. Скопируйте свои main_mmp.pak и properties/ рядом с launch.sh в Roms/PORTS/PlantsVsZombies GPU. Переносите save/ при закрытой игре. CPU-база рассчитана на GarlicOS 1.4.9.
+**Основная версия** [PlantsVsZombies GPU 2.1.26](BuildApp/PvZ-GPU-Game-2.1.26.zip). Распакуйте Roms на карту. Скопируйте свои main_mmp.pak и properties/ рядом с launch.sh в Roms/PORTS/PlantsVsZombies GPU. Переносите save/ при закрытой игре. CPU-база рассчитана на GarlicOS 1.4.9.
 
-На оригинальной RG35XX подтверждена работа версии 2.1.16 без журналов. [Тестовые сохранения 2-1 и 3-7](save/PvZ_save.zip) упакованы отдельно. Закройте игру, сохраните резервную копию своего прогресса и перенесите папку `save` из выбранного уровня в `Roms/PORTS/PlantsVsZombies GPU/`.
+На оригинальной RG35XX подтверждена работа версии 2.1.26 без журналов. [Тестовые сохранения 2-1 и 3-7](save/PvZ_save.zip) упакованы отдельно. Закройте игру, сохраните резервную копию своего прогресса и перенесите папку `save` из выбранного уровня в `Roms/PORTS/PlantsVsZombies GPU/`.
 
 [Build / Сборка](docs/BUILD.md) · [Benchmarks](docs/BENCHMARKS.md) · [History](CHANGELOG.md) · [Licenses](LICENSE)
 
@@ -30,6 +30,12 @@
 | [018-GPU-Test14](018-GPU-Test14/README-RU.md) | 017 | Эксперимент | Анализ соседних вызовов GLES2 и размеров пакетов. |
 | [019-GPU-Test15](019-GPU-Test15/README-RU.md) | 018 | Эксперимент | Объединение соседних пакетов GLES2. |
 | [020-GPU-Test16](020-GPU-Test16/README-RU.md) | 019 | Эксперимент | Сравнение интервалов SDL 0 и 1 и распределения времени кадра. |
+| [021-GPU-Test17](021-GPU-Test17/README-RU.md) | 020 | Эксперимент | Загрузка четырёх звуков волн из PCM или OGG. |
+| [022-GPU-Test18](022-GPU-Test18/README-RU.md) | 021 | Эксперимент | Единый sounds.pcm со всеми 169 звуками. |
+| [023-GPU-Test19](023-GPU-Test19/README-RU.md) | 022 | Эксперимент | Банк из 168 звуков без копии песни титров. |
+| [024-GPU-Test20](024-GPU-Test20/README-RU.md) | 023 | Эксперимент | Автоматическое создание sounds.pcm при первом запуске. |
+| [025-GPU-Test21](025-GPU-Test21/README-RU.md) | 024 | Эксперимент | Настройки VSync и внутреннего разрешения. |
+| [026-GPU-Game-2.1.26](026-GPU-Game-2.1.26/README-RU.md) | 025 | Игровая | Test21 без логов, в комплекте 800×600 и VSync. |
 
 This product includes portions of the PopCap Games Framework, © 2005-2009 PopCap Games, Inc. All rights reserved. (http://popcapframework.sourceforge.net/).
 

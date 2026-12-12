@@ -1,0 +1,8 @@
+RG35XX: audio 44100Hz channels=2 requested_period=2048 samples
+RG35XX: audio affinity CPU2 result=0
+Wave19 id=0 name=cachetest source=pak reload=0 bytes=4194304 read_ms=13.436 mixer_ms=15.425 total_ms=28.861
+Wave19 id=1 name=cachetest source=pak reload=0 bytes=4194304 read_ms=10.082 mixer_ms=12.943 total_ms=23.025
+Wave19 id=2 name=cachetest source=pak reload=0 bytes=4194304 read_ms=17.845 mixer_ms=9.112 total_ms=26.958
+Wave19 id=3 name=cachetest source=pak reload=0 bytes=4194304 read_ms=13.486 mixer_ms=5.917 total_ms=19.403
+Wave19 id=1 name=cachetest source=pak reload=1 bytes=4194304 read_ms=9.563 mixer_ms=4.663 total_ms=14.226
+PASS LRU, PCM reload, pinned instances, temporary overflow, release

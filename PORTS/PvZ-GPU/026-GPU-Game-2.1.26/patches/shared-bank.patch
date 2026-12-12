@@ -1,0 +1,116 @@
+--- a/soundlib/Sndfile.h
++++ b/soundlib/Sndfile.h
+@@ -57,6 +57,7 @@
+ #include "../common/FileReaderFwd.h"
+ 
+ 
++#include <memory>
+ OPENMPT_NAMESPACE_BEGIN
+ 
+ 
+@@ -466,6 +467,7 @@
+ 	CPatternContainer Patterns;
+ 	ModSequenceSet Order;  // Pattern sequences (order lists)
+ protected:
++	std::shared_ptr<ModSample> pvzBank;
+ 	ModSample Samples[MAX_SAMPLES];
+ public:
+ 	ModInstrument *Instruments[MAX_INSTRUMENTS];  // Instrument Headers
+--- a/soundlib/Sndfile.cpp
++++ b/soundlib/Sndfile.cpp
+@@ -40,6 +40,8 @@
+ #endif // NO_ARCHIVE_SUPPORT
+ 
+ 
++#include <mutex>
++#include <cstdio>
+ OPENMPT_NAMESPACE_BEGIN
+ 
+ 
+@@ -368,6 +370,26 @@
+ {
+ #endif // MODPLUG_TRACKER
+ 
++	// Only the known MO3/XM song has immutable PCM in this player.
++	static std::mutex bankLock;
++	static std::weak_ptr<ModSample> cache;
++	bool mainMusic = false;
++	std::shared_ptr<ModSample> borrow;
++	if(file.IsValid() && file.GetLength() == 2233605 && file.GetPosition() == 0
++	   && (loadFlags & loadSampleData) && (loadFlags & loadPatternData))
++	{
++		const auto view = file.GetPinnedRawDataView();
++		uint64 hash = 14695981039346656037ULL;
++		for(size_t i = 0; i < view.size(); ++i)
++			hash = (hash ^ static_cast<uint8>(view.data()[i])) * 1099511628211ULL;
++		mainMusic = hash == 0x46d052f56584c1a1ULL;
++		if(mainMusic)
++		{
++			std::lock_guard<std::mutex> guard(bankLock);
++			borrow = cache.lock();
++			if(borrow) loadFlags = static_cast<ModLoadingFlags>(loadFlags & ~loadSampleData);
++		}
++	}
+ 	m_nMixChannels = 0;
+ #ifndef MODPLUG_TRACKER
+ 	m_nFreqFactor = m_nTempoFactor = 65536;
+@@ -489,6 +511,13 @@
+ 		m_PlayState.Chn[chn].Reset(ModChannel::resetTotal, *this, chn, muteFlag);
+ 	}
+ 
++	if(borrow)
++	{
++		if(GetType() != MOD_TYPE_XM || m_nSamples != 198) return false;
++		pvzBank = borrow;
++		for(SAMPLEINDEX i = 1; i <= m_nSamples; ++i)
++			Samples[i] = borrow.get()[i];
++	}
+ 	// Checking samples, load external samples
+ 	for(SAMPLEINDEX nSmp = 1; nSmp <= m_nSamples; nSmp++)
+ 	{
+@@ -521,7 +550,7 @@
+ 
+ 		if(sample.HasSampleData())
+ 		{
+-			sample.PrecomputeLoops(*this, false);
++			if(!borrow) sample.PrecomputeLoops(*this, false);
+ 		} else if(!sample.uFlags[SMP_KEEPONDISK])
+ 		{
+ 			sample.nLength = 0;
+@@ -687,6 +716,21 @@
+ 	{
+ 		UpgradeModule();
+ 	}
++	if(mainMusic && GetType() == MOD_TYPE_XM && m_nSamples == 198)
++	{
++		if(!borrow)
++		{
++			// The bank owns the padded allocations until the last player exits.
++			auto bank = std::shared_ptr<ModSample>(new ModSample[199], [](ModSample *p){
++				for(int i = 1; i <= 198; ++i) p[i].FreeSample();
++				delete[] p;
++			});
++			for(int i = 1; i <= 198; ++i) bank.get()[i] = Samples[i];
++			pvzBank = bank;
++			std::lock_guard<std::mutex> guard(bankLock);
++			cache = bank;
++		}
++	}
+ 	return true;
+ }
+ 
+@@ -713,8 +757,13 @@
+ 
+ 	for(auto &smp : Samples)
+ 	{
+-		smp.FreeSample();
++		if(pvzBank && &smp > Samples && &smp <= Samples + 198
++		   && smp.pData.pSample == pvzBank.get()[&smp - Samples].pData.pSample)
++			smp.pData.pSample = nullptr;
++		else
++			smp.FreeSample();
+ 	}
++	pvzBank.reset();
+ 	for(auto &ins : Instruments)
+ 	{
+ 		delete ins;

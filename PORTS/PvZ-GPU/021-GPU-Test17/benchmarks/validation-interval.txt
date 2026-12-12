@@ -1,0 +1,7 @@
+Wave17 requested=pcm
+Interval17 requested=0 status=0 reported=0 fallback_status=0
+Wave17 requested=ogg
+Interval17 failed request=0 error=simulated failure
+Interval17 requested=0 status=-1 reported=1 fallback_status=0
+Wave17 requested=ogg
+Interval17 requested=0 status=0 reported=0 fallback_status=0

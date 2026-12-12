@@ -20,7 +20,7 @@ def report(p):
   return round(sum(int(r['frames'])*float(r[k]) for r in game)/count,3) if count and all(k in r for r in game) else ''
  fps=round(1000/mean('mean_ms'),2) if count and mean('mean_ms') else ''
  ticks=re.findall(r'^Test\d+ fps=([\d.]+)',text,re.M)
- sync=dict(requested=one(r'^Interval16 requested=(\d+)'),status=one(r'^Interval16 requested=\d+ status=(-?\d+)'),reported=one(r'^Interval16 .*reported=(-?\d+)'),pre_ms=mean('pre_ms'))
+ sync=dict(wave_source=one(r"^Wave[0-9]+ requested=([a-z]+)"),requested=one(r'^Interval[0-9]+ requested=(\d+)'),status=one(r'^Interval[0-9]+ requested=\d+ status=(-?\d+)'),reported=one(r'^Interval[0-9]+ .*reported=(-?\d+)'),pre_ms=mean('pre_ms'))
  for k in 'pre_peak swap_peak draw_peak'.split():
   sync[k]=max((float(r[k]) for r in game if k in r),default='')
  for k in 'le12 le18 le25 le35 le50 le100 gt100 u0 u1 u2 u3 u4 u5plus'.split():

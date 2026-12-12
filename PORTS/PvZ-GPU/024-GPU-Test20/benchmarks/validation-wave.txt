@@ -1,0 +1,24 @@
+RG35XX: audio 44100Hz channels=2 requested_period=2048 samples
+RG35XX: audio affinity CPU2 result=0
+INFO: PakInterface: Mounted 'main_mmp.pak' with 3198 files (data offset 143506, enc_header=false, enc_payload=true)
+Bank20 fallback elapsed_ms=257
+steps=4
+Wave20 id=0 name=hugewave source=fallback reload=0 bytes=1158596 read_ms=0.423 mixer_ms=199.891 total_ms=200.314
+
+RG35XX: audio 44100Hz channels=2 requested_period=2048 samples
+RG35XX: audio affinity CPU2 result=0
+INFO: PakInterface: Mounted 'main_mmp.pak' with 3198 files (data offset 143506, enc_header=false, enc_payload=true)
+Bank20 created count=168 elapsed_ms=7544
+steps=168
+Wave20 id=0 name=hugewave source=pcm reload=0 bytes=1158596 read_ms=1.453 mixer_ms=0.069 total_ms=1.522
+
+6fdb2e5f4c4f187a1ca11d41ca002edc4f421e879c9e076600e5cd5e83870649
+RG35XX: audio 44100Hz channels=2 requested_period=2048 samples
+RG35XX: audio affinity CPU2 result=0
+INFO: PakInterface: Mounted 'main_mmp.pak' with 3198 files (data offset 143506, enc_header=false, enc_payload=true)
+Bank20 reused count=168
+steps=0
+Wave20 id=0 name=hugewave source=pcm reload=0 bytes=1158596 read_ms=1.175 mixer_ms=0.033 total_ms=1.209
+
+PASS identical Test19 bank
+PASS cancelled, fallback, cold start and reuse

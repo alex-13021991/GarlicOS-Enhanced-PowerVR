@@ -118,3 +118,28 @@ PlantsVsZombies GPU • Test12 client arrays, profiling removed. Первая и
 019 → 020. SDL swap interval comparison and frame timing histograms. Сравнение интервалов 0 и 1 с сохранением пакетной отрисовки Test15.
 
 RG35XX • Test16 — перед игровой сборкой проверить разрывы при начальной панораме уровня. Подробности в [020](../020-GPU-Test16/README-RU.md).
+
+## 021 GPU Test17
+
+020 → 021. On-demand PCM for four wave sounds. Маркер use-test16 возвращает OGG.
+
+## 022 GPU Test18
+
+021 → 022. Single on-demand bank. В sounds.pcm включены все 169 звуков.
+
+## 023 GPU Test19
+
+022 → 023. Removed the duplicate credits PCM. Песня титров сохранена в PAK.
+
+## 024 GPU Test20
+
+023 → 024. Automatic generation of sounds.pcm. Игра создаёт банк при первом запуске.
+
+## 025 GPU Test21
+
+024 → 025. Video configuration in config.ini. По умолчанию VSync=1, RenderWidth=640.
+
+## 026-GPU-Game-2.1.26
+
+025 → 026. Test21 gameplay build without profiling or log files. VSync on, 800×600 supplied, 640×480 fallback.
+Игровая сборка Test21 без профилирования и журналов. VSync включена. В комплекте 800×600, без файла настроек 640×480.

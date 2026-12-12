@@ -38,7 +38,7 @@ def restore(k,dest):
         for x in reversed(chain[:-1]):
             git('apply','--whitespace=nowarn',str(dirs[x]/meta[x]['patch']))
             verify(x)
-        if chain[0] in ('015','016'):
+        if chain[0] in ('015','016','026'):
             ref=Path(tmp)/'current';ref.mkdir();snapshot(chain[0],ref)
             dest=ref;git('read-tree','--empty');verify(chain[0])
 if sys.argv[1:]==['--all']:
@@ -46,7 +46,7 @@ if sys.argv[1:]==['--all']:
         with tempfile.TemporaryDirectory() as tmp:restore(k,Path(tmp))
         print(k,'OK',flush=True)
 else:
-    if len(sys.argv) not in (2,3) or sys.argv[1] not in dirs:raise SystemExit('restore-version.sh 001..020 [NEW_DIRECTORY]')
+    if len(sys.argv) not in (2,3) or sys.argv[1] not in dirs:raise SystemExit('restore-version.sh 001..026 [NEW_DIRECTORY]')
     k=sys.argv[1]
     out=Path(sys.argv[2] if len(sys.argv)==3 else root/'.work'/k).resolve()
     out.mkdir(parents=True,exist_ok=False)

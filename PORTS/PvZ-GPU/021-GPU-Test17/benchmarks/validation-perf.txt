@@ -1,0 +1,13 @@
+Sync17 pre_ms=58.500 pre_peak=101.000 swap_peak=0.000 draw_peak=101.000 le12=0 le18=1 le25=0 le35=0 le50=0 le100=0 gt100=1 u0=1 u1=1 u2=0 u3=0 u4=0 u5plus=0
+Batch17 requests_pf=23.00 merged_pf=8.00 first_pf=0.00 barrier_pf=0.00 line_pf=0.00 texture_pf=0.00 blend_pf=0.00 filter_pf=0.00 clamp_pf=0.00 uv_pf=0.00 same_pf=8.50 tris_pf=0.00 tiny_pf=0.00 strip_pf=0.00 fan_pf=0.00 list_pf=0.00
+Perf17 frames=2 over50=1 over100=1 worst_ms=101.00 update_calls=1 waits=1 decodes=0 batches_pf=20.0 binds_pf=0.0 uploads=0 rigs_pf=0.0 filters_pf=3.0 uniforms_pf=6.0
+Time17 mean_ms/worst_frame_ms update=4.000/0.000 plants=0.000/0.000 zombies=0.000/0.000 shots=0.000/0.000 draw=50.500/101.000 rig_eval=0.000/0.000 worker_wait=5.500/11.000 swap=0.000/0.000 pace=0.000/0.000 decode=0.000/0.000 images=0.000/0.000 sweep=0.000/0.000 report=0.000/0.000 worst_updates=0 worst_batches=30 worst_uploads=0 worst_decodes=0
+Sync17 pre_ms=20.000 pre_peak=20.000 swap_peak=0.000 draw_peak=0.000 le12=0 le18=0 le25=1 le35=0 le50=0 le100=0 gt100=0 u0=1 u1=0 u2=0 u3=0 u4=0 u5plus=0
+Batch17 requests_pf=0.00 merged_pf=0.00 first_pf=0.00 barrier_pf=0.00 line_pf=0.00 texture_pf=0.00 blend_pf=0.00 filter_pf=0.00 clamp_pf=0.00 uv_pf=0.00 same_pf=0.00 tris_pf=0.00 tiny_pf=0.00 strip_pf=0.00 fan_pf=0.00 list_pf=0.00
+Perf17 frames=1 over50=0 over100=0 worst_ms=20.00 update_calls=0 waits=0 decodes=0 batches_pf=0.0 binds_pf=0.0 uploads=0 rigs_pf=0.0 filters_pf=0.0 uniforms_pf=0.0
+Time17 mean_ms/worst_frame_ms update=0.000/0.000 plants=0.000/0.000 zombies=0.000/0.000 shots=0.000/0.000 draw=0.000/0.000 rig_eval=0.000/0.000 worker_wait=0.000/0.000 swap=0.000/0.000 pace=0.000/0.000 decode=0.000/0.000 images=0.000/0.000 sweep=0.000/0.000 report=0.000/0.000 worst_updates=0 worst_batches=0 worst_uploads=0 worst_decodes=0
+Sync17 pre_ms=44.714 pre_peak=97.000 swap_peak=4.000 draw_peak=0.000 le12=1 le18=1 le25=1 le35=1 le50=1 le100=1 gt100=1 u0=1 u1=1 u2=1 u3=1 u4=1 u5plus=2
+Batch17 requests_pf=0.00 merged_pf=0.00 first_pf=0.00 barrier_pf=0.00 line_pf=0.00 texture_pf=0.00 blend_pf=0.00 filter_pf=0.00 clamp_pf=0.00 uv_pf=0.00 same_pf=0.00 tris_pf=0.00 tiny_pf=0.00 strip_pf=0.00 fan_pf=0.00 list_pf=0.00
+Perf17 frames=7 over50=2 over100=1 worst_ms=101.00 update_calls=21 waits=0 decodes=0 batches_pf=0.0 binds_pf=0.0 uploads=0 rigs_pf=0.0 filters_pf=0.0 uniforms_pf=0.0
+Time17 mean_ms/worst_frame_ms update=0.000/0.000 plants=0.000/0.000 zombies=0.000/0.000 shots=0.000/0.000 draw=0.000/0.000 rig_eval=0.000/0.000 worker_wait=0.000/0.000 swap=4.000/4.000 pace=0.000/0.000 decode=0.000/0.000 images=0.000/0.000 sweep=0.000/0.000 report=0.000/0.000 worst_updates=6 worst_batches=0 worst_uploads=0 worst_decodes=0
+

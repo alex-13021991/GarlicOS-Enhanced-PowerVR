@@ -17,3 +17,9 @@ The build command restores a fresh source tree under .work/016 and refuses to ov
 Проверка идёт от 001 по parent в manifest.json. git apply поддерживает двоичные патчи. После каждого шага сравнивается идентификатор дерева Git, включая исполняемые биты. Контроль 016 также сверяет полную рабочую копию. ORIGINAL.md возвращается к имени README.md. Исходники уже содержат правки порта. Старые патчи CPU повторно применять не нужно. 003 описан относительно CPU для восстановления, это отдельный эксперимент.
 
 The CPU snapshot omits device validation dumps, generated checksums and the proprietary system image. For 001 set RG_TOOLCHAIN to Miyoo GCC 7.3.0 and CPU_SYSROOT_ARCHIVE to an absolute path to your own garlicos-1.4.9-sysroot.tar.gz matching vendor/CPU-SHA256SUMS. The GPU chain needs neither. External SDKs and personal game data are not distributed here.
+
+### Git checkout / Получение исходников
+
+Use git clone for patch restoration. The source checksums include CRLF in 17 SDL-Mixer-X text files as specified by its .gitattributes. An exported source ZIP or tar may contain LF instead and fail verification at 001.
+
+Для восстановления по патчам используйте git clone. Контрольные суммы учитывают CRLF в 17 текстовых файлах SDL-Mixer-X по правилам .gitattributes. В архиве исходников вместо CRLF может быть LF, из-за чего проверка остановится на этапе 001.
