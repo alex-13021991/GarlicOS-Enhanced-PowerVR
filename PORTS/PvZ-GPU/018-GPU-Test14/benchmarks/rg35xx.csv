@@ -1,0 +1,2 @@
+file,all_samples,texture_peak_bytes,failed_restores,mode,state,exit,merge,samples,frames,fps,draw_ms,swap_ms,batches,binds,filters,uniforms,requests,merged,first,barrier,line,texture,blend,filter,clamp,uv,same,tris,tiny,strip,fan,list,over100,peak_rss_kib,audio_pcm_max
+run.log,46,34440704,0,client,cached,0,,20,3779,37.63,15.053,6.923,270.157,218.752,16.352,204.621,,,3.455,1.008,0.0,216.312,2.933,0.0,0.0,15.551,33.348,2588.94,215.918,182.022,18.725,69.404,16,189532,11075604

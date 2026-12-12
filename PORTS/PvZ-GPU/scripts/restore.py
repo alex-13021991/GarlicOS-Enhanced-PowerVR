@@ -46,7 +46,7 @@ if sys.argv[1:]==['--all']:
         with tempfile.TemporaryDirectory() as tmp:restore(k,Path(tmp))
         print(k,'OK',flush=True)
 else:
-    if len(sys.argv) not in (2,3) or sys.argv[1] not in dirs:raise SystemExit('restore-version.sh 001..016 [NEW_DIRECTORY]')
+    if len(sys.argv) not in (2,3) or sys.argv[1] not in dirs:raise SystemExit('restore-version.sh 001..019 [NEW_DIRECTORY]')
     k=sys.argv[1]
     out=Path(sys.argv[2] if len(sys.argv)==3 else root/'.work'/k).resolve()
     out.mkdir(parents=True,exist_ok=False)

@@ -26,6 +26,9 @@
 | [014-GPU-Test11](014-GPU-Test11/README-RU.md) | 013 | Диагностика | Профилирование выявило дорогую отрисовку и задержки звука. В одном кадре из 430 мс на декодирование ушло 379 мс. |
 | [015-GPU-Test12](015-GPU-Test12/README-RU.md) | 014 | Профилирование | По умолчанию Client Arrays. Маркер use-vbo возвращает VBO. На сопоставимых участках 3-7 получено 29,71 против 19,58 FPS. |
 | [016-GPU-Game-2.1.16](016-GPU-Game-2.1.16/README-RU.md) | 015 | Игровая | Первая игровая сборка на базе Test12. Client Arrays, без профилирования и журналов. |
+| [017-GPU-Test13](017-GPU-Test13/README-RU.md) | 015 | Эксперимент | Кеш состояний GLES2. На RG35XX вызовов меньше, заметного ускорения нет. |
+| [018-GPU-Test14](018-GPU-Test14/README-RU.md) | 017 | Эксперимент | Анализ соседних вызовов GLES2 и размеров пакетов. |
+| [019-GPU-Test15](019-GPU-Test15/README-RU.md) | 018 | Эксперимент | Объединение соседних пакетов GLES2. |
 
 This product includes portions of the PopCap Games Framework, © 2005-2009 PopCap Games, Inc. All rights reserved. (http://popcapframework.sourceforge.net/).
 

@@ -8,7 +8,7 @@ def report(p):
   m=re.search(rx,text,re.M);return m[1] if m else ''
  runs=[];row={}
  for line in text.splitlines():
-  if re.match(r'^(Perf|Time|Test|Memory)\d+ ',line):
+  if re.match(r'^(Batch|Perf|Time|Test|Memory)\d+ ',line):
    row.update(re.findall(r'(\w+)=([\w.]+)',line))
    if line.startswith('Memory'):
     if 'fps' in row:runs.append(row)
@@ -20,7 +20,7 @@ def report(p):
   return round(sum(int(r['frames'])*float(r[k]) for r in game)/count,3) if count and all(k in r for r in game) else ''
  fps=round(1000/mean('mean_ms'),2) if count and mean('mean_ms') else ''
  ticks=re.findall(r'^Test\d+ fps=([\d.]+)',text,re.M)
- return dict(file=p.name,all_samples=len(ticks),texture_peak_bytes=max([int(v) for v in re.findall(r'estimated_bytes=(\d+)',text)] or ['']),failed_restores=sum(int(v) for v in re.findall(r'atlas16_failed=(\d+)',text)) if 'atlas16_failed=' in text else '',mode=one(r'^Vertex\d+ mode=(\w+)'),exit=one(r'FINAL EXIT CODE: (\d+)'),samples=len(game),frames=int(count) or '',fps=fps,draw_ms=mean('draw'),swap_ms=mean('swap'),batches=mean('batches_pf'),over100=int(total('over100')) if count else '',peak_rss_kib=max([int(v) for v in re.findall(r'peak_kib=(\d+)',text)] or ['']),audio_pcm_max=max([int(v) for v in re.findall(r'pcm_bytes=(\d+)',text)] or ['']))
+ return dict(file=p.name,all_samples=len(ticks),texture_peak_bytes=max([int(v) for v in re.findall(r'estimated_bytes=(\d+)',text)] or ['']),failed_restores=sum(int(v) for v in re.findall(r'atlas16_failed=(\d+)',text)) if 'atlas16_failed=' in text else '',mode=one(r'^Vertex\d+ mode=(\w+)'),state=one(r'^State\d+ mode=(\w+)'),exit=one(r'FINAL EXIT CODE: (\d+)'),merge=one(r"^Merge[0-9]+ mode=([a-z]+)"),samples=len(game),frames=int(count) or '',fps=fps,draw_ms=mean('draw'),swap_ms=mean('swap'),batches=mean('batches_pf'),binds=mean('binds_pf'),filters=mean('filters_pf'),uniforms=mean('uniforms_pf'),**{k:mean(k+"_pf") for k in "requests merged first barrier line texture blend filter clamp uv same tris tiny strip fan list".split()},over100=int(total('over100')) if count else '',peak_rss_kib=max([int(v) for v in re.findall(r'peak_kib=(\d+)',text)] or ['']),audio_pcm_max=max([int(v) for v in re.findall(r'pcm_bytes=(\d+)',text)] or ['']))
 def export(paths,out):
  result=[report(p) for p in paths]
  if result:

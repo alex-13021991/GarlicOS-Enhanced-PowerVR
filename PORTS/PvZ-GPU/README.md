@@ -26,6 +26,9 @@ Version 2.1.16 was tested on the original RG35XX with logging disabled. [Test sa
 | [014-GPU-Test11](014-GPU-Test11/README.md) | 013 | Diagnostic | Frame timing isolated draw cost and synchronous decoding spikes. One 430 ms frame spent 379 ms decoding. |
 | [015-GPU-Test12](015-GPU-Test12/README.md) | 014 | Profiling | Client arrays by default. The use-vbo marker restores the original path. Matched 3-7 samples reached 29.71 vs 19.58 FPS. |
 | [016-GPU-Game-2.1.16](016-GPU-Game-2.1.16/README.md) | 015 | Game | First gameplay build based on Test12. Client arrays, no profiling or logs. |
+| [017-GPU-Test13](017-GPU-Test13/README.md) | 015 | Experimental | GLES2 state cache versus Test12. Fewer calls, similar FPS on RG35XX. |
+| [018-GPU-Test14](018-GPU-Test14/README.md) | 017 | Experimental | Adjacent GLES2 draws and batch sizes. |
+| [019-GPU-Test15](019-GPU-Test15/README.md) | 018 | Experimental | Adjacent GLES2 batching. |
 
 This product includes portions of the PopCap Games Framework, © 2005-2009 PopCap Games, Inc. All rights reserved. (http://popcapframework.sourceforge.net/).
 

@@ -98,3 +98,17 @@ Client arrays by default. The use-vbo marker restores the original path. Matched
 ## 016-GPU-Game-2.1.16
 
 PlantsVsZombies GPU • Test12 client arrays, profiling removed. Первая игровая сборка без диагностических журналов. Test12 сохранена для замеров.
+
+## 017 GPU Test13
+
+015 → 017. Experimental GLES2 state cache. 016 remains the gameplay build.
+
+Эксперимент с кешированием состояний GLES2 на базе Test12. Игровая версия 016 сохранена.
+
+## 018 GPU Test14
+
+017 → 018. Batch diagnostics only. Анализ размеров пакетов и изменений состояния GLES2.
+
+## 019 GPU Test15
+
+018 → 019. Adjacent batching, use-test14 selects immediate mode. Объединение соседних пакетов с переключением на режим Test14.
