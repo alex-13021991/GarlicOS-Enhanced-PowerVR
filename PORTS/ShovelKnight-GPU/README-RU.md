@@ -200,10 +200,7 @@ gl4es и аппаратным ускорением графики PowerVR.
   автор оригинального порта Shovel Knight для RG35XX/Koriki.
 - [Insaight (4PDA)](https://4pda.to/forum/index.php?showuser=11568136) —
   первоначальная адаптация скрипта запуска под GarlicOS
-  Enhanced PowerVR и предоставление рабочего решения сообществу.
-- [GarlicOS Enhanced PowerVR](https://github.com/alex-13021991/GarlicOS-Enhanced-PowerVR) —
-  SDL2 PowerVR Runtime, интеграция GPU, доработка скрипта запуска,
-  тестирование, диагностика и автоматическая сборка.
+  Enhanced PowerVR
 - Разработчики и участники проектов Box86 и gl4es.
 
 ## Распространение
