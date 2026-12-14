@@ -184,11 +184,7 @@ as commented commands in the launcher.
 - [JohnnyonFlame](https://github.com/JohnnyonFlame) —
   original Shovel Knight adaptation for RG35XX/Koriki.
 - [Insaight (4PDA)](https://4pda.to/forum/index.php?showuser=11568136) —
-  initial launcher adaptation for GarlicOS Enhanced PowerVR
-  and contribution shared with the community.
-- [GarlicOS Enhanced PowerVR](https://github.com/alex-13021991/GarlicOS-Enhanced-PowerVR) —
-  SDL2 PowerVR Runtime, GPU integration, launcher refinements,
-  testing, diagnostics and package preparation.
+  initial launcher adaptation for GarlicOS Enhanced PowerVR.
 - Box86 and gl4es developers and contributors.
 
 ## Redistribution
