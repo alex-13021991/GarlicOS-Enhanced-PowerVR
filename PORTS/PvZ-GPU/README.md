@@ -6,6 +6,17 @@ Original RG35XX • GarlicOS Enhanced PowerVR. [Русский](README-RU.md)
 
 Version 2.1.26 was tested on the original RG35XX with logging disabled. [Test saves for 2-1 and 3-7](save/PvZ_save.zip) are separate. Close the game, back up your progress and copy the selected level’s `save` folder into `Roms/PORTS/PlantsVsZombies GPU/`.
 
+## Upstream Projects and Acknowledgments
+
+This port is based on the following projects:
+
+- [Fnava1/pvz-portable-miyoo-](https://github.com/Fnava1/pvz-portable-miyoo-) — a Plants vs. Zombies port for the Miyoo Mini and Miyoo Mini Plus, whose source code served as the direct foundation for our adaptation to the original RG35XX.
+- [wszqkzqk/PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable) — the underlying cross-platform C++ reimplementation of Plants vs. Zombies: Game of the Year Edition.
+
+The GarlicOS Enhanced PowerVR project introduces support for the original RG35XX, PowerVR hardware acceleration through OpenGL ES 2.0, graphics and audio subsystem optimizations, reduced memory consumption, and improved performance.
+
+Special thanks to the authors and contributors of the upstream projects.
+
 [Build / Сборка](docs/BUILD.md) · [Benchmarks](docs/BENCHMARKS.md) · [History](CHANGELOG.md) · [Licenses](LICENSE)
 
 | Stage | Parent | Status | Decision |
