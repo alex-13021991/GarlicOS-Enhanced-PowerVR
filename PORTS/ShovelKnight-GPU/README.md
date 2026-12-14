@@ -53,6 +53,8 @@ The minimum required swap size has not yet been established.
 
 ## Download sources
 
+- [Download adapted launcher — ShovelKnight.sh](https://raw.githubusercontent.com/alex-13021991/GarlicOS-Enhanced-PowerVR/main/PORTS/ShovelKnight-GPU/launcher/ShovelKnight.sh)
+- [Download package builder — build-package.sh](https://raw.githubusercontent.com/alex-13021991/GarlicOS-Enhanced-PowerVR/main/PORTS/ShovelKnight-GPU/scripts/build-package.sh)
 - [Original game — GOG](https://www.gog.com/game/shovel_knight)
 - [Original game — Steam](https://store.steampowered.com/app/250760/)
 - [Original RG35XX/Koriki port](https://github.com/JohnnyonFlame/BoxofPatches/releases/tag/sk_rg35xx_v3)
@@ -60,6 +62,8 @@ The minimum required swap size has not yet been established.
 - [SDL2 PowerVR Runtime](../../SYSTEM/SDL2)
 - [Box86](https://github.com/ptitSeb/box86)
 - [gl4es](https://github.com/ptitSeb/gl4es)
+
+If the original port and game files are already installed, you can download the adapted launcher separately and replace `Roms/PORTS/ShovelKnight.sh` on the memory card. The required runtime components must be installed.
 
 The GOG Linux release 4.1 was tested successfully.
 Other game versions, including Steam builds, have not been

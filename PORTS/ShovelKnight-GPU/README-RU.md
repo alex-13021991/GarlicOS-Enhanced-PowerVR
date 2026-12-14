@@ -57,6 +57,8 @@ gl4es и аппаратным ускорением графики PowerVR.
 
 ## Ссылки для скачивания
 
+- [Скачать адаптированный скрипт запуска — ShovelKnight.sh](https://raw.githubusercontent.com/alex-13021991/GarlicOS-Enhanced-PowerVR/main/PORTS/ShovelKnight-GPU/launcher/ShovelKnight.sh)
+- [Скачать скрипт автоматической сборки — build-package.sh](https://raw.githubusercontent.com/alex-13021991/GarlicOS-Enhanced-PowerVR/main/PORTS/ShovelKnight-GPU/scripts/build-package.sh)
 - [Оригинальная игра — GOG](https://www.gog.com/game/shovel_knight)
 - [Оригинальная игра — Steam](https://store.steampowered.com/app/250760/)
 - [Оригинальный порт RG35XX/Koriki](https://github.com/JohnnyonFlame/BoxofPatches/releases/tag/sk_rg35xx_v3)
@@ -64,6 +66,8 @@ gl4es и аппаратным ускорением графики PowerVR.
 - [SDL2 PowerVR Runtime](../../SYSTEM/SDL2)
 - [Box86](https://github.com/ptitSeb/box86)
 - [gl4es](https://github.com/ptitSeb/gl4es)
+
+Если оригинальный порт и игровые файлы уже установлены, можно отдельно скачать адаптированный скрипт запуска и заменить `Roms/PORTS/ShovelKnight.sh` на карте памяти. Необходимые компоненты Runtime должны быть установлены.
 
 Успешно проверена Linux-версия GOG 4.1.
 Другие версии игры, включая Steam, не тестировались.
@@ -200,7 +204,7 @@ gl4es и аппаратным ускорением графики PowerVR.
   автор оригинального порта Shovel Knight для RG35XX/Koriki.
 - [Insaight (4PDA)](https://4pda.to/forum/index.php?showuser=11568136) —
   первоначальная адаптация скрипта запуска под GarlicOS
-  Enhanced PowerVR
+  Enhanced PowerVR.
 - Разработчики и участники проектов Box86 и gl4es.
 
 ## Распространение
