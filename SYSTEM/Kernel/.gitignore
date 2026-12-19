@@ -1,0 +1,7 @@
+/build/
+/downloads/
+/output/
+/work/
+*.log
+*.part
+__pycache__/

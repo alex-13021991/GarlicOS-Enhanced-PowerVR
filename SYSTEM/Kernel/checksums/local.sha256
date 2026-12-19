@@ -1,0 +1,4 @@
+2f68c696d1b48d9ff0c313cf5837eb500b6e4ed42cb77dcaba0f830bf3a91ace  patches/0027-input-restore-garlicos-legacy-gamepad-axes.patch
+5d1b13d216f640d40587feb163e64d02112b2bb15f6445c8dde6018640cdfeff  patches/0028-mm-fix-swap-cache-radix-tree-preload.patch
+d7535faa8094ab998b2ecbeaa30af7c25925f479436386d96957aee76186989c  config/garlicos-enhanced.config
+a1e7d109a3d38979690e0c1ce68b15cec0906d481be36f030516b5b82cf453ac  config/garlicos-enhanced.config.diff
