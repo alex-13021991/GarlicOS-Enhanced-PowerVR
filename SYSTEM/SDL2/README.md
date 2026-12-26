@@ -3,9 +3,35 @@
 Experimental SDL2 video backend for the original
 Anbernic RG35XX (2022) running GarlicOS Enhanced.
 
+## Development 0.2.0 — Test02
+
+Runtime D-Pad / left analog stick switching for the original RG35XX.
+
+- L1 + R1 + Up: analog stick mode.
+- L1 + R1 + Down: digital D-Pad mode.
+- All eight directions supported.
+- Optional activation through environment variables.
+- No kernel modifications or additional background services.
+- Verified on real RG35XX hardware.
+
+Enable runtime switching:
+
+    export SDL_RG35XX_DPAD_ANALOG_SWITCH=1
+
+Documentation and hardware test results:
+
+- [English](docs/Test02/README.md)
+- [Русский](docs/Test02/README-RU.md)
+- [Test log](docs/Test02/padview.log)
+- [Screenshots](docs/Test02/screenshots/)
+
+Emulator integration is pending.
+
+---
+
 ## Technical specifications
 
-- Project version: 0.1.0-dev
+- Project version: 0.2.0-dev
 - Upstream SDL2: 2.28.4
 - CPU: ARM Cortex-A9 / ARMv7-A / NEON
 - ABI: glibc ARM hard-float

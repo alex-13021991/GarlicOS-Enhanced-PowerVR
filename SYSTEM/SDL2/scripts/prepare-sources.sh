@@ -46,7 +46,8 @@ test -f "$TMP/$NAME/CMakeLists.txt"
 for PATCH in \
     0001-powervr-direct-egl.patch \
     0002-rg35xx-rumble.patch \
-    0003-rg35xx-controls.patch
+    0003-rg35xx-controls.patch \
+    0004-rg35xx-dpad.patch
 do
     echo "=== Applying $PATCH ==="
 
