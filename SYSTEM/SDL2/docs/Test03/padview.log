@@ -1,0 +1,208 @@
+PadView Test03
+c9f71595d5f2ceb785b60d620aeeb864c57d7f16daadfcf83363985711a3b7d0  lib/libSDL2-2.0.so.0
+=== PowerVR application launcher ===
+Sun Dec 27 10:42:56 UTC 2026
+=== Original framebuffer ===
+
+mode "640x480-56"
+	# D: 20.000 MHz, H: 28.329 kHz, V: 56.431 Hz
+	geometry 640 480 640 960 32
+	timings 50000 16 20 15 5 30 2
+	accel false
+	rgba 8/16,8/8,8/0,0/24
+endmode
+
+=== Preparing PowerVR framebuffer ===
+
+mode "640x480-56"
+	# D: 20.000 MHz, H: 28.329 kHz, V: 56.431 Hz
+	geometry 640 480 640 960 32
+	timings 50000 16 20 15 5 30 2
+	accel false
+	rgba 8/16,8/8,8/0,0/24
+endmode
+
+=== Starting application ===
+Application: env
+SDL loaded: /mnt/mmc/CFW/PadView-Test03/lib/libSDL2-2.0.so.0
+INFO: PowerVR: OWL VSync enabled
+pad 0 RG35XX Gamepad
+INFO: RG35XX DPad: mode=2 shoulder_switch=1
+axes=6 hats=1 buttons=12
+mapping=1900b23d010000000100000000010000,RG35XX Gamepad,a:b0,b:b1,x:b2,y:b3,back:b7,guide:b9,start:b8,leftstick:b10,rightstick:b11,leftshoulder:b5,rightshoulder:b6,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,lefttrigger:a2,righttrigger:a5,crc:3db2,platform:Linux
+start index=8
+0 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+1350 hat=2 xy=32767,0 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,0
+1880 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+2442 hat=1 xy=0,-32768 z=-32768 rz=-32768 buttons=0000 controller_xy=0,-32768
+2807 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+3270 hat=2 xy=32767,0 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,0
+3319 hat=3 xy=32767,-32768 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,-32768
+3948 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+4542 hat=4 xy=0,32767 z=-32768 rz=-32768 buttons=0000 controller_xy=0,32767
+5006 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+5353 hat=8 xy=-32768,0 z=-32768 rz=-32768 buttons=0000 controller_xy=-32768,0
+5883 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+6411 hat=6 xy=32767,32767 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,32767
+6975 hat=2 xy=32767,0 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,0
+7008 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+7289 hat=9 xy=-32768,-32768 z=-32768 rz=-32768 buttons=0000 controller_xy=-32768,-32768
+7868 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+8627 hat=0 xy=0,0 z=32767 rz=-32768 buttons=0000 controller_xy=0,0
+8827 hat=0 xy=0,0 z=32767 rz=32767 buttons=0000 controller_xy=0,0
+8959 hat=0 xy=0,0 z=32767 rz=-32768 buttons=0000 controller_xy=0,0
+9009 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+13391 hat=2 xy=32767,0 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,0
+13424 hat=6 xy=32767,32767 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,32767
+13888 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+14219 hat=1 xy=0,-32768 z=-32768 rz=-32768 buttons=0000 controller_xy=0,-32768
+14268 hat=9 xy=-32768,-32768 z=-32768 rz=-32768 buttons=0000 controller_xy=-32768,-32768
+14515 hat=1 xy=0,-32768 z=-32768 rz=-32768 buttons=0000 controller_xy=0,-32768
+14548 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+14847 hat=2 xy=32767,0 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,0
+14880 hat=3 xy=32767,-32768 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,-32768
+15195 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+15458 hat=12 xy=-32768,32767 z=-32768 rz=-32768 buttons=0000 controller_xy=-32768,32767
+15806 hat=8 xy=-32768,0 z=-32768 rz=-32768 buttons=0000 controller_xy=-32768,0
+15840 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+16170 hat=4 xy=0,32767 z=-32768 rz=-32768 buttons=0000 controller_xy=0,32767
+16434 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+16649 hat=2 xy=32767,0 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,0
+16882 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+17030 hat=1 xy=0,-32768 z=-32768 rz=-32768 buttons=0000 controller_xy=0,-32768
+17278 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+17526 hat=8 xy=-32768,0 z=-32768 rz=-32768 buttons=0000 controller_xy=-32768,0
+17808 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+18006 hat=4 xy=0,32767 z=-32768 rz=-32768 buttons=0000 controller_xy=0,32767
+18188 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+19048 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0040 controller_xy=0,0
+19378 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+19676 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0020 controller_xy=0,0
+19941 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+20322 hat=0 xy=0,0 z=-32768 rz=32767 buttons=0000 controller_xy=0,0
+20486 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+20668 hat=0 xy=0,0 z=32767 rz=-32768 buttons=0000 controller_xy=0,0
+20867 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+21926 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0080 controller_xy=0,0
+22091 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+22454 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0100 controller_xy=0,0
+22636 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+23529 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0200 controller_xy=0,0
+23695 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+24010 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0008 controller_xy=0,0
+24175 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+24456 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0002 controller_xy=0,0
+24654 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+24837 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0001 controller_xy=0,0
+24936 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+25102 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0004 controller_xy=0,0
+25234 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+25431 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0008 controller_xy=0,0
+25564 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+25663 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0004 controller_xy=0,0
+25829 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+25895 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0002 controller_xy=0,0
+25995 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0001 controller_xy=0,0
+26077 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0005 controller_xy=0,0
+26259 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0001 controller_xy=0,0
+26341 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0003 controller_xy=0,0
+26407 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=000b controller_xy=0,0
+26506 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=000a controller_xy=0,0
+26655 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=000e controller_xy=0,0
+26688 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=000c controller_xy=0,0
+26738 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0005 controller_xy=0,0
+26855 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0001 controller_xy=0,0
+26888 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+27235 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0008 controller_xy=0,0
+27268 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=000f controller_xy=0,0
+27930 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+28327 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0400 controller_xy=0,0
+28739 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+29269 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0800 controller_xy=0,0
+29649 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+46106 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0020 controller_xy=0,0
+46156 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0060 controller_xy=0,0
+INFO: RG35XX DPad: mode=1
+46966 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+47577 hat=0 xy=0,-32768 z=-32768 rz=-32768 buttons=0000 controller_xy=0,-32768
+47760 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+48470 hat=0 xy=0,-32768 z=-32768 rz=-32768 buttons=0000 controller_xy=0,-32768
+48636 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+48868 hat=0 xy=32767,0 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,0
+49067 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+49232 hat=0 xy=-32768,0 z=-32768 rz=-32768 buttons=0000 controller_xy=-32768,0
+49364 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+49562 hat=0 xy=0,32767 z=-32768 rz=-32768 buttons=0000 controller_xy=0,32767
+49727 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+52755 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0020 controller_xy=0,0
+52788 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0060 controller_xy=0,0
+INFO: RG35XX DPad: mode=0
+53713 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0040 controller_xy=0,0
+53746 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+54177 hat=4 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+54441 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+54656 hat=2 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+54689 hat=6 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+54756 hat=2 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+54856 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+55087 hat=1 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+55269 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+55467 hat=8 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+55665 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+55864 hat=4 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+55997 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+56129 hat=2 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+56294 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+58344 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0020 controller_xy=0,0
+58411 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0060 controller_xy=0,0
+INFO: RG35XX DPad: mode=2
+59238 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0040 controller_xy=0,0
+59272 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+59634 hat=2 xy=32767,0 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,0
+59834 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+60049 hat=2 xy=32767,0 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,0
+60214 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+60428 hat=8 xy=-32768,0 z=-32768 rz=-32768 buttons=0000 controller_xy=-32768,0
+60627 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+60810 hat=4 xy=0,32767 z=-32768 rz=-32768 buttons=0000 controller_xy=0,32767
+60909 hat=12 xy=-32768,32767 z=-32768 rz=-32768 buttons=0000 controller_xy=-32768,32767
+60975 hat=4 xy=0,32767 z=-32768 rz=-32768 buttons=0000 controller_xy=0,32767
+61107 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+64712 hat=4 xy=0,32767 z=-32768 rz=-32768 buttons=0000 controller_xy=0,32767
+65027 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+65242 hat=8 xy=-32768,0 z=-32768 rz=-32768 buttons=0000 controller_xy=-32768,0
+65407 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+66548 hat=2 xy=32767,0 z=-32768 rz=-32768 buttons=0000 controller_xy=32767,0
+66713 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+70368 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0020 controller_xy=0,0
+70616 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+70849 hat=0 xy=0,0 z=32767 rz=-32768 buttons=0000 controller_xy=0,0
+71114 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+71427 hat=0 xy=0,0 z=-32768 rz=32767 buttons=0000 controller_xy=0,0
+71609 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+71858 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0040 controller_xy=0,0
+71908 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0060 controller_xy=0,0
+72172 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+72238 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0040 controller_xy=0,0
+72337 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+72568 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0020 controller_xy=0,0
+72733 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0060 controller_xy=0,0
+72768 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0040 controller_xy=0,0
+72883 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0000 controller_xy=0,0
+76787 hat=0 xy=0,0 z=-32768 rz=-32768 buttons=0100 controller_xy=0,0
+APPLICATION EXIT CODE: 0
+=== Restoring GarlicOS framebuffer ===
+1440+0 records in
+1440+0 records out
+1843200 bytes (1.8MB) copied, 0.016179 seconds, 108.6MB/s
+
+mode "640x480-56"
+	# D: 20.000 MHz, H: 28.329 kHz, V: 56.431 Hz
+	geometry 640 480 640 1440 16
+	timings 50000 16 20 15 5 30 2
+	accel false
+	rgba 5/11,6/5,5/0,0/0
+endmode
+
+PowerVR FINAL EXIT CODE: 0
+exit=0

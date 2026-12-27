@@ -9,7 +9,7 @@ def section(a, b):
     i = c.index(a)
     return c[i:c.index(b, i)]
 body = section('static SDL_bool RG35XX_IsGamepad(', 'static int RG35XX_SetMotor(')
-body += section('/* RG35XX PowerVR Test02.', 'static void HandleClassicEvents(')
+body += section('/* RG35XX PowerVR Test03.', 'static void HandleClassicEvents(')
 body = '#if SDL_VIDEO_DRIVER_POWERVR\n' + body
 with tempfile.TemporaryDirectory() as d:
     path = Path(d)/'probe.c'

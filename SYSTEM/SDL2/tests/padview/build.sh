@@ -16,13 +16,13 @@ test -f "$dist/share/licenses/SDL2/LICENSE.txt"
 sha256sum "$lib"
 mkdir -p "$base/999_Out"
 
-out=$(mktemp -d "$base/999_Out/PadView-Test02.XXXXXX")
+out=$(mktemp -d "$base/999_Out/PadView-Test03.XXXXXX")
 echo "Output directory $out"
-d="$out/DATA/CFW/PadView-Test02"
+d="$out/DATA/CFW/PadView-Test03"
 mkdir -p "$d/lib" "$out/DATA/Roms/APPS"
 cp "$lib" "$d/lib/"
 cp "$dist/share/licenses/SDL2/LICENSE.txt" "$d/LICENSE-SDL2.txt"
-install -m 755 launch.sh "$out/DATA/Roms/APPS/PadView Test02.sh"
+install -m 755 launch.sh "$out/DATA/Roms/APPS/PadView Test03.sh"
 if [[ -s "$project/tests/direct-egl/powervr.ini" ]]; then
     cp "$project/tests/direct-egl/powervr.ini" "$d/"
 else
@@ -40,7 +40,7 @@ from zipfile import ZipFile,ZIP_DEFLATED
 import sys
 o=Path(sys.argv[1])
 root=o/'DATA'
-p=o/'PadView-Test02-DATA.zip'
+p=o/'PadView-Test03-DATA.zip'
 with ZipFile(p,'x',ZIP_DEFLATED) as z:
     for f in sorted(root.rglob('*')):
         if f.is_file(): z.write(f,f.relative_to(root))

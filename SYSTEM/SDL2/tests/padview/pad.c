@@ -50,7 +50,7 @@ static void paint(State s,int n,int secs){
     char t[80]; int h=s.hat,x=s.axis[0],y=s.axis[1];
     color(BG);SDL_RenderClear(r);
     label(18,16,3,INK,"RG35XX / PAD TEST");
-    label(433,20,2,DIM,"TEST02");
+    label(433,20,2,DIM,"TEST03");
     snprintf(t,sizeof t,"%03d S",secs); label(562,20,2,MINT,t);
     box(16,52,296,201,CARD);box(328,52,296,201,CARD);
     label(32,66,2,MINT,"D-PAD / HAT0");label(344,66,2,GOLD,"LEFT STICK");
@@ -78,8 +78,11 @@ static void paint(State s,int n,int secs){
         snprintf(t,sizeof t,"%02d",i);label(xx+w/2-13,348,2,s.key[i]?BG:INK,t);
     }
     box(16,386,608,2,TRACK);
-    label(18,401,2,INK,"HOLD L1 + R1");label(213,401,2,GOLD,"UP / STICK");label(412,401,2,MINT,"DOWN / D-PAD");
-    label(18,444,2,DIM,"HOLD START 2S TO EXIT");label(395,444,2,DIM,"AUTO EXIT AT ZERO");
+    label(18,399,2,INK,"HOLD L1 + R1");
+    label(18,422,2,GOLD,"UP / STICK");
+    label(213,422,2,MINT,"DOWN / D-PAD");
+    label(412,422,2,INK,"RIGHT / BOTH");
+    label(18,452,2,DIM,"HOLD START 2S TO EXIT");label(395,452,2,DIM,"AUTO EXIT AT ZERO");
     SDL_RenderPresent(r);
 }
 #ifndef PREVIEW
@@ -129,7 +132,7 @@ int main(int argc,char **argv){
         SDL_Event e;State s={0};Uint32 now=SDL_GetTicks(),dt=now-begin;
         while(SDL_PollEvent(&e))if(e.type==SDL_QUIT){rc=0;goto done;}
         if(!SDL_JoystickGetAttached(j)){puts("disconnected");goto done;}
-        if(dt>=90000)break;
+        if(dt>=180000)break;
         s.hat=SDL_JoystickGetHat(j,0);
         for(int i=0;i<6;i++)s.axis[i]=SDL_JoystickGetAxis(j,i);
         unsigned bits=0;
@@ -140,7 +143,7 @@ int main(int argc,char **argv){
             if(gc)printf(" controller_xy=%d,%d",SDL_GameControllerGetAxis(gc,SDL_CONTROLLER_AXIS_LEFTX),SDL_GameControllerGetAxis(gc,SDL_CONTROLLER_AXIS_LEFTY));
             puts("");last=s;
         }
-        paint(s,nb,90-(int)(dt/1000));SDL_Delay(12);
+        paint(s,nb,180-(int)(dt/1000));SDL_Delay(12);
     }
     rc=0;
 done:

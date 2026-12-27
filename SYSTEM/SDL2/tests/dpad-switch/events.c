@@ -78,7 +78,9 @@ static void flush(void){add(EV_SYN,SYN_REPORT,0);HandleInputEvents(&pad);}
 static void init(int mode,int hot,const char *name){
     memset(&hw,0,sizeof hw);memset(raw,0,sizeof raw);memset(buttons,0,sizeof buttons);
     memset(axes,0,sizeof axes);shoulders_raw=select_raw=sent=count=hat_seen=0;
-    setenv("SDL_RG35XX_DPAD_ANALOG",mode?"1":"0",1);
+    char mode_str[16];
+    snprintf(mode_str,sizeof mode_str,"%d",mode);
+    setenv("SDL_RG35XX_DPAD_ANALOG",mode_str,1);
     setenv("SDL_RG35XX_DPAD_ANALOG_SWITCH",hot?"1":"0",1);
     hw.fresh=hw.has_hat[0]=SDL_TRUE;hw.hats_indices[0]=1;
     hw.has_abs[ABS_X]=hw.has_abs[ABS_Y]=hw.has_abs[ABS_Z]=hw.has_abs[ABS_RZ]=SDL_TRUE;
@@ -101,51 +103,117 @@ int main(void){
     init(1,1,"USB Pad");direction(0,1);assert(!hw.dpad.active&&hat_seen==99);
     init(1,1,name);hw.has_abs[ABS_Y]=SDL_FALSE;flush();assert(!hw.dpad.active);
     init(1,0,name);raw[ABS_HAT0X]=1;flush();assert(axes[4]==32767);
-    select_key(1);assert(buttons[3]);direction(0,-1);assert(buttons[3]&&hw.dpad.analog);
+    select_key(1);assert(buttons[3]);direction(0,-1);assert(buttons[3]&&hw.dpad.mode);
     select_key(0);assert(!buttons[3]);
     puts("OK default, external pad, missing axis, initial snapshot, unmodified SELECT");
-    for(int mode=0;mode<2;mode++){
+    for(int mode=0;mode<3;mode++){
         init(mode,1,name);flush();
         for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){
             direction(x,y);
-            assert(hat_seen==(mode?0:((x<0?8:x>0?2:0)|(y<0?1:y>0?4:0))));
-            assert(axes[4]==(mode?(x<0?-32768:x>0?32767:0):0));
-            assert(axes[2]==(mode?(y<0?-32768:y>0?32767:0):0));
+            assert(hat_seen==(mode==1?0:((x<0?8:x>0?2:0)|(y<0?1:y>0?4:0))));
+            assert(axes[4]==(mode!=0?(x<0?-32768:x>0?32767:0):0));
+            assert(axes[2]==(mode!=0?(y<0?-32768:y>0?32767:0):0));
         }
         for(int mask=0;mask<4;mask++){
             add(EV_ABS,ABS_Z,(mask&1)?255:0);add(EV_ABS,ABS_RZ,(mask&2)?255:0);
             add(EV_KEY,BTN_MODE,mask&1);flush();
             assert(axes[5]==((mask&1)?255:0)&&axes[0]==((mask&2)?255:0));
-            assert(buttons[9]==(mask&1)&&(int)hw.dpad.analog==mode);
+            assert(buttons[9]==(mask&1)&&(int)hw.dpad.mode==mode);
         }
     }
-    puts("OK 18 direction states, MENU, L2, R2, L2+R2 (raw passthrough)");
+    puts("OK 27 direction states, MENU, L2, R2, L2+R2 (raw passthrough)");
     init(0,1,name);flush();
     select_key(1);assert(buttons[3]&&sent==1);direction(0,-1);
-    assert(hat_seen==1&&!hw.dpad.analog);select_key(0);assert(!buttons[3]);
+    assert(hat_seen==1&&!hw.dpad.mode);select_key(0);assert(!buttons[3]);
     for(int mask=1;mask<=2;mask++){
         direction(0,0);shoulders(mask);direction(0,-1);
-        assert(!hw.dpad.analog&&hat_seen==1);
+        assert(!hw.dpad.mode&&hat_seen==1);
     }
-    shoulders(3);assert(!hw.dpad.analog&&hat_seen==1);
-    direction(0,0);direction(1,-1);assert(!hw.dpad.analog&&hat_seen==3);
-    direction(0,0);direction(0,-1);assert(hw.dpad.analog&&!hat_seen&&!axes[2]);
+    shoulders(3);assert(!hw.dpad.mode&&hat_seen==1);
+    direction(0,0);direction(1,-1);assert(!hw.dpad.mode&&hat_seen==3);
+    direction(0,0);direction(0,-1);assert(hw.dpad.mode&&!hat_seen&&!axes[2]);
     shoulders(0);direction(0,-1);assert(!axes[2]);
     direction(0,0);direction(-1,1);assert(axes[4]==-32768&&axes[2]==32767);
-    direction(0,0);shoulders(3);direction(0,-1);assert(hw.dpad.analog&&!axes[2]);
-    direction(0,0);direction(0,1);assert(!hw.dpad.analog&&!hat_seen&&!axes[2]);
-    direction(0,0);direction(0,1);assert(!hw.dpad.analog&&!hat_seen);
+    direction(0,0);shoulders(3);direction(0,-1);assert(hw.dpad.mode&&!axes[2]);
+    direction(0,0);direction(0,1);assert(!hw.dpad.mode&&!hat_seen&&!axes[2]);
+    direction(0,0);direction(0,1);assert(!hw.dpad.mode&&!hat_seen);
     shoulders(0);direction(0,0);direction(0,1);assert(hat_seen==4&&sent==1);
     add(EV_SYN,SYN_REPORT,0);direction(0,0);
     add(EV_ABS,ABS_HAT0Y,-1);add(EV_KEY,BTN_TL,1);add(EV_KEY,BTN_TR,1);flush();
-    assert(hw.dpad.analog&&!axes[2]&&!hat_seen);
+    assert(hw.dpad.mode&&!axes[2]&&!hat_seen);
     puts("OK SELECT passthrough, L1/R1, explicit modes, repeat, center lock, event order");
     init(0,1,name);shoulders_raw=1;raw[ABS_HAT0Y]=-1;flush();
-    assert(!hw.dpad.analog&&buttons[6]&&buttons[7]);
+    assert(!hw.dpad.mode&&buttons[6]&&buttons[7]);
     direction(0,0);
     add(EV_ABS,ABS_HAT0Y,-1);add(EV_SYN,SYN_DROPPED,0);add(EV_KEY,BTN_TR,0);flush();
-    assert(!hw.dpad.analog&&!sent);
+    assert(!hw.dpad.mode&&!sent);
     init(1,1,name);direction(-1,-1);add(EV_SYN,SYN_DROPPED,0);flush();
-    assert(hw.dpad.analog&&!axes[2]&&!axes[4]);
+    assert(hw.dpad.mode&&!axes[2]&&!axes[4]);
     puts("OK held keys at open, SYN_DROPPED recovery");
+
+    /* Combined mode without runtime switching. */
+    init(2,0,name);flush();
+    assert(hw.dpad.active && hw.dpad.mode==2);
+    shoulders(3);direction(0,-1);
+    assert(hw.dpad.mode==2 && hat_seen==1 && axes[2]==-32768);
+    direction(0,0);shoulders(0);
+
+    /* Invalid mode must preserve normal SDL behavior. */
+    init(3,0,name);flush();
+    assert(!hw.dpad.active);
+
+    /* Combined mode: every transition between all three modes. */
+    for(int from=0;from<3;from++){
+        for(int to=0;to<3;to++){
+            init(from,1,name);flush();
+            assert(hw.dpad.mode==from);
+
+            shoulders(3);
+
+            /* Left and diagonals must not switch modes. */
+            direction(-1,0);
+            assert(hw.dpad.mode==from);
+            direction(0,0);
+            direction(1,-1);
+            assert(hw.dpad.mode==from);
+            direction(0,0);
+
+            /* Explicit mode selection. */
+            direction(to==2?1:0,to==1?-1:to==0?1:0);
+            assert(hw.dpad.mode==to);
+            assert(!hat_seen && !axes[4] && !axes[2]);
+
+            /* Direction remains consumed until centered. */
+            shoulders(0);
+            direction(to==2?1:0,to==1?-1:to==0?1:0);
+            assert(!hat_seen && !axes[4] && !axes[2]);
+
+            direction(0,0);
+            direction(1,-1);
+            assert(hat_seen==(to==1?0:3));
+            assert(axes[4]==(to==0?0:32767));
+            assert(axes[2]==(to==0?0:-32768));
+
+            direction(0,0);
+            assert(!hat_seen && !axes[4] && !axes[2]);
+        }
+    }
+
+    /* Restore combined mode after dropped kernel events. */
+    init(2,1,name);flush();
+    direction(-1,-1);
+    raw[ABS_HAT0X]=1;
+    raw[ABS_HAT0Y]=1;
+    add(EV_SYN,SYN_DROPPED,0);flush();
+
+    assert(hw.dpad.mode==2);
+    assert(hat_seen==6);
+    assert(axes[4]==32767 && axes[2]==32767);
+
+    direction(0,0);
+    assert(!hat_seen && !axes[4] && !axes[2]);
+
+    puts("OK combined mode, invalid mode, all 9 mode transitions");
+    puts("OK combined mode SYN_DROPPED recovery");
+    puts("ALL TEST03 CHECKS PASSED");
 }

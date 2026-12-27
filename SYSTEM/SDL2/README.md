@@ -3,29 +3,70 @@
 Experimental SDL2 video backend for the original
 Anbernic RG35XX (2022) running GarlicOS Enhanced.
 
-## Development 0.2.0 — Test02
+## Development 0.2.0 — Test03
 
-Runtime D-Pad / left analog stick switching for the original RG35XX.
+Three-mode D-Pad / left analog stick emulation
+for the original RG35XX.
 
-- L1 + R1 + Up: analog stick mode.
-- L1 + R1 + Down: digital D-Pad mode.
+### Controls
+
+| Combination | Mode |
+|---|---|
+| L1 + R1 + Up | Analog stick |
+| L1 + R1 + Down | Digital D-Pad |
+| L1 + R1 + Right | Combined (Both) |
+
+- Simultaneous digital and analog input in combined mode.
 - All eight directions supported.
 - Optional activation through environment variables.
+- SDL Joystick and SDL GameController support.
 - No kernel modifications or additional background services.
-- Verified on real RG35XX hardware.
+- Standard SDL2 behavior preserved when disabled.
+- External controllers unaffected.
 
-Enable runtime switching:
+### Environment variables
 
+| Variable | Default | Description |
+|---|---|---|
+| SDL_RG35XX_DPAD_ANALOG | 0 | 0 = D-Pad, 1 = Analog, 2 = Both |
+| SDL_RG35XX_DPAD_ANALOG_SWITCH | 0 | Enable runtime switching |
+
+Recommended emulator launcher settings:
+
+    export SDL_RG35XX_DPAD_ANALOG=2
     export SDL_RG35XX_DPAD_ANALOG_SWITCH=1
 
-Documentation and hardware test results:
+### Validation
 
-- [English](docs/Test02/README.md)
-- [Русский](docs/Test02/README-RU.md)
-- [Test log](docs/Test02/padview.log)
-- [Screenshots](docs/Test02/screenshots/)
+- All 27 direction states passed automated tests.
+- All 9 mode transitions passed automated tests.
+- Clean ARM build completed successfully.
+- All three modes verified on real RG35XX hardware.
+- PadView Test03 hardware checklist passed.
 
-Emulator integration is pending.
+### Documentation and test results
+
+- [English](docs/Test03/README.md)
+- [Русский](docs/Test03/README-RU.md)
+- [Hardware test log](docs/Test03/padview.log)
+- [PadView test application](tests/padview/README-RU.md)
+
+### Previous development stage
+
+- [Test02 — English](docs/Test02/README.md)
+- [Test02 — Русский](docs/Test02/README-RU.md)
+- [Test02 hardware log](docs/Test02/padview.log)
+- [Test02 screenshots](docs/Test02/screenshots/)
+
+### Next stage
+
+Integration with Flycast, Mupen64Plus and PPSSPP
+using a local SDL2 library for each emulator.
+
+Emulator compatibility, volume control and rumble
+require separate testing.
+
+The original system SDL2 and RetroArch remain unchanged.
 
 ---
 

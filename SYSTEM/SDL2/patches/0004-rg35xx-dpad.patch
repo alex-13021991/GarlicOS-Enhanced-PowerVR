@@ -1,12 +1,13 @@
 --- a/src/joystick/linux/SDL_sysjoystick_c.h
 +++ b/src/joystick/linux/SDL_sysjoystick_c.h
-@@ -76,6 +76,13 @@
+@@ -76,6 +76,14 @@
  
      SDL_bool fresh;
      SDL_bool recovering_from_dropped;
 +#if SDL_VIDEO_DRIVER_POWERVR
 +    struct rg35xx_dpad_state {
-+        SDL_bool active, analog, hotkey;
++        SDL_bool active, hotkey;
++        int mode;
 +        int x, y;
 +        SDL_bool l1, r1, wait_center, dirty, centered;
 +    } dpad;
@@ -16,12 +17,12 @@
      SDL_bool m_bSteamController;
 --- a/src/joystick/linux/SDL_sysjoystick.c
 +++ b/src/joystick/linux/SDL_sysjoystick.c
-@@ -1486,6 +1486,98 @@
+@@ -1486,6 +1486,110 @@
      return value;
  }
  
 +#if SDL_VIDEO_DRIVER_POWERVR
-+/* RG35XX PowerVR Test02. Only the internal evdev pad has these dummy axes. */
++/* RG35XX PowerVR Test03. Only the internal evdev pad has these dummy axes. */
 +static SDL_bool RG35XX_Enabled(const char *name)
 +{
 +    const char *s = SDL_getenv(name);
@@ -36,13 +37,18 @@
 +        !hw->has_abs[ABS_X] || !hw->has_abs[ABS_Y]) {
 +        return;
 +    }
-+    s->analog = RG35XX_Enabled("SDL_RG35XX_DPAD_ANALOG");
++    const char *mode = SDL_getenv("SDL_RG35XX_DPAD_ANALOG");
++    if (mode && SDL_strcmp(mode, "2") == 0) {
++        s->mode = 2;
++    } else {
++        s->mode = RG35XX_Enabled("SDL_RG35XX_DPAD_ANALOG") ? 1 : 0;
++    }
 +    if (hw->has_key[BTN_TL] && hw->has_key[BTN_TR]) {
 +        s->hotkey = RG35XX_Enabled("SDL_RG35XX_DPAD_ANALOG_SWITCH");
 +    }
-+    if (s->analog || s->hotkey) {
++    if (s->mode != 0 || s->hotkey) {
 +        s->active = SDL_TRUE;
-+        SDL_Log("RG35XX DPad: analog=%d shoulder_switch=%d", s->analog, s->hotkey);
++        SDL_Log("RG35XX DPad: mode=%d shoulder_switch=%d", s->mode, s->hotkey);
 +    }
 +}
 +
@@ -55,20 +61,23 @@
 +{
 +    struct joystick_hwdata *hw = j->hwdata;
 +    const int hat = hw->hats_indices[0];
++    const int mode = hw->dpad.mode;
 +    Uint8 bits = SDL_HAT_CENTERED;
-+    if (hw->dpad.analog) {
-+        SDL_PrivateJoystickHat(j, hat, SDL_HAT_CENTERED);
-+        SDL_PrivateJoystickAxis(j, hw->abs_map[ABS_X], RG35XX_Axis(x));
-+        SDL_PrivateJoystickAxis(j, hw->abs_map[ABS_Y], RG35XX_Axis(y));
-+    } else {
-+        SDL_PrivateJoystickAxis(j, hw->abs_map[ABS_X], 0);
-+        SDL_PrivateJoystickAxis(j, hw->abs_map[ABS_Y], 0);
++
++    /* Digital D-Pad: modes 0 and 2. */
++    if (mode != 1) {
 +        if (x < 0) bits |= SDL_HAT_LEFT;
 +        if (x > 0) bits |= SDL_HAT_RIGHT;
 +        if (y < 0) bits |= SDL_HAT_UP;
 +        if (y > 0) bits |= SDL_HAT_DOWN;
-+        SDL_PrivateJoystickHat(j, hat, bits);
 +    }
++
++    /* Analog left stick: modes 1 and 2. */
++    SDL_PrivateJoystickHat(j, hat, bits);
++    SDL_PrivateJoystickAxis(j, hw->abs_map[ABS_X],
++                            mode != 0 ? RG35XX_Axis(x) : 0);
++    SDL_PrivateJoystickAxis(j, hw->abs_map[ABS_Y],
++                            mode != 0 ? RG35XX_Axis(y) : 0);
 +}
 +
 +/* Group X/Y by SYN_REPORT. Never treat a kernel snapshot as a gesture. */
@@ -78,11 +87,15 @@
 +    struct rg35xx_dpad_state *s = &hw->dpad;
 +    if (!s->active || (!snapshot && !s->dirty)) return;
 +    if (s->hotkey && !snapshot && s->centered && s->l1 && s->r1 &&
-+        !s->x && s->y) {
-+        /* Assign an explicit mode, even if already active. Eat this direction. */
-+        s->analog = (s->y < 0) ? SDL_TRUE : SDL_FALSE;
++        ((!s->x && s->y) || (s->x > 0 && !s->y))) {
++        /* Explicit mode selection. Consume direction until centered. */
++        if (s->x > 0) {
++            s->mode = 2;
++        } else {
++            s->mode = (s->y < 0) ? 1 : 0;
++        }
 +        s->wait_center = SDL_TRUE;
-+        SDL_Log("RG35XX DPad: analog=%d", s->analog);
++        SDL_Log("RG35XX DPad: mode=%d", s->mode);
 +    }
 +    s->centered = (!s->x && !s->y) ? SDL_TRUE : SDL_FALSE;
 +    if (s->centered) s->wait_center = SDL_FALSE;
@@ -115,7 +128,7 @@
  static void PollAllValues(SDL_Joystick *joystick)
  {
      struct input_absinfo absinfo;
-@@ -1495,9 +1587,20 @@
+@@ -1495,9 +1599,20 @@
      SDL_AssertJoysticksLocked();
  
      /* Poll all axis */
@@ -136,7 +149,7 @@
              if (ioctl(joystick->hwdata->fd, EVIOCGABS(i), &absinfo) >= 0) {
                  absinfo.value = AxisCorrect(joystick, i, absinfo.value);
  
-@@ -1521,6 +1624,9 @@
+@@ -1521,6 +1636,9 @@
          if (joystick->hwdata->has_hat[hatidx]) {
              if (ioctl(joystick->hwdata->fd, EVIOCGABS(i), &absinfo) >= 0) {
                  const int hataxis = baseaxis % 2;
@@ -146,7 +159,7 @@
                  HandleHat(joystick, hatidx, hataxis, absinfo.value);
              }
          }
-@@ -1532,6 +1638,9 @@
+@@ -1532,6 +1650,9 @@
          for (i = 0; i < KEY_MAX; i++) {
              if (joystick->hwdata->has_key[i]) {
                  const Uint8 value = test_bit(i, keyinfo) ? SDL_PRESSED : SDL_RELEASED;
@@ -156,7 +169,7 @@
  #ifdef DEBUG_INPUT_EVENTS
                  SDL_Log("Joystick : Re-read Button %d (%d) val= %d\n",
                          joystick->hwdata->key_map[i], i, value);
-@@ -1543,6 +1652,9 @@
+@@ -1543,6 +1664,9 @@
      }
  
      /* Joyballs are relative input, so there's no poll state. Events only! */
@@ -166,7 +179,7 @@
  }
  
  static void HandleInputEvents(SDL_Joystick *joystick)
-@@ -1553,6 +1665,9 @@
+@@ -1553,6 +1677,9 @@
      SDL_AssertJoysticksLocked();
  
      if (joystick->hwdata->fresh) {
@@ -176,7 +189,7 @@
          PollAllValues(joystick);
          joystick->hwdata->fresh = SDL_FALSE;
      }
-@@ -1569,6 +1684,9 @@
+@@ -1569,6 +1696,9 @@
                  continue;
              }
  
@@ -186,7 +199,7 @@
              switch (events[i].type) {
              case EV_KEY:
                  SDL_PrivateJoystickButton(joystick,
-@@ -1623,6 +1741,9 @@
+@@ -1623,6 +1753,9 @@
                          joystick->hwdata->recovering_from_dropped = SDL_FALSE;
                          PollAllValues(joystick); /* try to sync up to current state now */
                      }
