@@ -1,365 +1,134 @@
-# Linux 3.10.37 Kernel for GarlicOS Enhanced PowerVR
+# RG35XX Kernel v0.21
 
-[Русский](README-RU.md)
+[Русский](README-RU.md) | [Kernel patches](PATCHES.md)
 
-## Overview
+Linux kernel for GarlicOS Enhanced PowerVR on the original
+Anbernic RG35XX (2022), based on the Actions S500 platform.
 
-This directory provides a standalone build toolkit
-for the modified Linux 3.10.37 kernel targeting the
-original Anbernic RG35XX (2022), based on the
-Actions Semiconductor ATM7039S platform.
+RG35XX Plus, H, Pro and 2024 models are not supported.
 
-The kernel targets GarlicOS Enhanced PowerVR,
-based on GarlicOS 1.4.9.
+## Kernel specifications
 
-It is not intended for RG35XX Plus, RG35XX H,
-RG35XX 2024, RG35XX SP or RG35XX Pro.
-
-The goal is to provide a reproducible source
-preparation and compilation workflow without
-requiring access to private developer repositories.
-
-Full Linux sources, third-party patches and the
-cross-compiler are not duplicated in this repository.
-They are downloaded automatically.
-
-## Upstream Projects
-
-- Linux s500 kernel:
-  https://github.com/rg35xx-cfw/s500_kernel
-
-- MiaUI GPU RG35XX:
-  https://github.com/miaui-cfw/MiaUI-GPU-RG35XX
-
-- GarlicOS Enhanced PowerVR:
-  https://github.com/alex-13021991/GarlicOS-Enhanced-PowerVR
-
-Pinned s500 kernel revision:
-
-    81cc77b59250341b9abe90ed4188cde7b7aa1eeb
-
-Pinned MiaUI repository revision:
-
-    97135d63c67c231ed6acd49af1a7f09d49a77fe7
-
-Cross-compiler:
-
-    Linaro GCC 4.9.4 (2017.01)
-    arm-linux-gnueabihf
-
-Source revisions and download locations are defined
-in sources.conf.
-
-## Development History
-
-| Stage | Description |
+| Parameter | Value |
 |---|---|
-| Test00 | Reproduction of the original MiaUI 3.0 kernel |
-| Test01 | Restoration of GarlicOS 1.4.9 input compatibility |
-| Test02 | Restoration and validation of SWAP and ZRAM |
-| Test03 | Kernel integration into GarlicOS Enhanced PowerVR |
-| 2026-12-19 | Standalone WSL2 and Docker build validation |
+| Linux kernel | 3.10.37 |
+| Project kernel version | v0.21 |
+| Architecture | ARMv7-A |
+| Compiler | Linaro GCC 4.9.4 (2017.01) |
+| Build number | 13 |
+| Build identity | root@rg35xx |
+| Patch series | 33 patches |
 
-The stable Test03 kernel was integrated into
-GarlicOS Enhanced PowerVR 0.16.
+## Sources and credits
 
-## Kernel Modifications
+The kernel is based on:
 
-Two additional patches are applied after the
-26 original MiaUI patches.
+- [rg35xx-cfw/s500_kernel](https://github.com/rg35xx-cfw/s500_kernel)
+  — base kernel sources.
+- [MiaUI-GPU-RG35XX](https://github.com/miaui-cfw/MiaUI-GPU-RG35XX)
+  — original patches 0001–0026 and the uImage packing tool.
 
-### 0027 — Restore Legacy Input Compatibility
+Most of the kernel adaptation and driver development is the work
+of the MiaUI developers. Many thanks for their research and work.
 
-[Patch 0027](patches/0027-input-restore-garlicos-legacy-gamepad-axes.patch)
+GarlicOS Enhanced PowerVR adds patches 0027–0033, including
+changes reconstructed from later MiaUI kernels in patches 0029–0030.
 
-Restores compatibility with the original
-GarlicOS 1.4.9 input interface.
+See the [patch guide](PATCHES.md) for details.
 
-Changes include:
+Source revisions and compiler parameters are pinned in
+[sources.conf](sources.conf).
 
-- Restoration of legacy D-pad axis representation.
-- Restoration of L2/R2 axis compatibility.
-- Restoration of required evdev capabilities.
-- Preservation of the original hardware button wiring.
+The build scripts automatically download the required archives,
+verify SHA-256 checksums, apply 26 original MiaUI patches followed
+by seven additional patches and build the kernel.
 
-No hardware GPIO wiring changes are required.
+## Build using WSL / Ubuntu 24.04
 
-### 0028 — Fix SWAP Operation
+Use an x86-64 Ubuntu 24.04 environment.
+Under WSL, keep the repository in the Linux filesystem.
 
-[Patch 0028](patches/0028-mm-fix-swap-cache-radix-tree-preload.patch)
-
-Fixes radix tree preallocation in the swap cache
-subsystem.
-
-The affected radix_tree_preload calls are replaced
-with radix_tree_maybe_preload.
-
-The fix is based on the upstream Linux commit:
-
-    5e4c0d974139a98741b829b27cf38dc8f9284490
-
-https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=5e4c0d974139a98741b829b27cf38dc8f9284490
-
-## Kernel Configuration
-
-The build uses a validated custom configuration:
-
-[garlicos-enhanced.config](config/garlicos-enhanced.config)
-
-Main changes relative to the original MiaUI
-configuration used during Test00:
-
-| Option | Test00 | GarlicOS Enhanced |
-|---|---|---|
-| CONFIG_SWAP | n | y |
-| CONFIG_INPUT_JOYDEV | m | y |
-| CONFIG_ZSMALLOC | n | y |
-| CONFIG_ZRAM | n | y |
-| CONFIG_ANDROID_LOW_MEMORY_KILLER | y | n |
-| CONFIG_ANDROID_LOW_MEMORY_KILLER_AUTODETECT_OOM_ADJ_VALUES | y | n |
-
-USB Mass Storage, SCSI and SCSI Disk support
-are also preserved.
-
-Historical configuration differences:
-
-[garlicos-enhanced.config.diff](config/garlicos-enhanced.config.diff)
-
-This diff represents changes relative to the
-Test00 configuration, not the newer configuration
-in the pinned MiaUI repository.
-
-The build uses the complete
-garlicos-enhanced.config file.
-
-## Requirements
-
-- x86_64 host.
-- Linux or Windows with WSL2.
-- Internet access.
-- Git for cloning the repository.
-- At least 5 GiB of free disk space recommended.
-
-Docker is the recommended build environment.
-
-Native compilation without Docker is also supported.
-
-## Obtain the Build Toolkit
+Clone the repository:
 
     git clone https://github.com/alex-13021991/GarlicOS-Enhanced-PowerVR.git
     cd GarlicOS-Enhanced-PowerVR/SYSTEM/Kernel
 
-## Method 1. Docker Build (Recommended)
+Install all required dependencies before the first build:
 
-Detailed instructions:
+    bash ./install-dependencies.sh
 
-[Docker Installation and Configuration](docker/README.md)
+The script installs build-essential, git, bc, bison, flex,
+libncurses-dev, libssl-dev, libelf-dev, python3, perl, rsync,
+cpio, kmod, file, wget, curl, xz-utils, unzip, u-boot-tools
+and ca-certificates.
 
-For Ubuntu with systemd running:
+Build the kernel:
 
-    ./docker/install-docker.sh
+    bash ./build-wsl.sh
 
-Activate docker group membership if required:
+## Build using Docker
 
-    newgrp docker
+Docker must be installed and running.
+See the [Docker setup guide](docker/README.md).
 
-Verify Docker access:
+The build uses Ubuntu 22.04 inside the container.
+All build dependencies are installed by the Dockerfile.
 
-    docker info
+    bash ./build.sh
 
-Start the build:
+## Build options
 
-    ./build.sh
+For either build method, the parallel job count can be limited:
 
-The script automatically creates an Ubuntu 22.04
-environment, prepares sources and compiles the kernel.
+    JOBS=4 bash ./build-wsl.sh
 
-To limit build parallelism:
+or:
 
-    JOBS=4 ./build.sh
+    JOBS=4 bash ./build.sh
 
-Docker Desktop for Windows is not required.
+The default build process prepares clean kernel sources.
+Downloaded archives are cached and reused.
 
-## Method 2. Native Ubuntu / WSL2 Build
+To prepare the sources separately:
 
-Validated on Ubuntu 24.04.5 LTS under WSL2.
+    bash ./prepare-sources.sh
 
-Install build dependencies:
+To build using the same prepared sources:
 
-    ./install-dependencies.sh
+    bash ./build-wsl.sh --prepared
 
-Start the build:
+Use a fresh preparation after changing patches or configuration.
 
-    ./build-wsl.sh
+## Build output
 
-To limit build parallelism:
+Generated files are placed in `output/`:
 
-    JOBS=4 ./build-wsl.sh
+- `uImage-rg35xx` — bootable kernel.
+- `zImage` — compressed Linux kernel.
+- `kernel.config` — final kernel configuration.
+- `System.map` — kernel symbol map.
+- `SHA256SUMS` — output checksums.
 
-Both methods use identical sources, patches,
-configuration and cross-compiler.
+Verify the generated files:
 
-## Manual Source Preparation
+    (cd output && sha256sum -c SHA256SUMS)
 
-Download and verify archives:
+Downloaded archives and generated build files are kept locally
+and are not included in the Git repository.
 
-    ./download-sources.sh
+## Installation
 
-Extract sources and apply patches:
+Back up the existing kernel and use a compatible firmware
+installation on the original RG35XX.
 
-    ./prepare-sources.sh
+Copy `output/uImage-rg35xx` to the first FAT boot partition
+of TF1 as `uImage`.
 
-Build prepared sources natively:
+Keep the existing DTB and ramdisk unchanged when upgrading
+from a compatible kernel installation.
 
-    ./build-wsl.sh --prepared
+After booting, verify the kernel version:
 
-Source preparation recreates the working kernel
-source tree and intermediate build output.
+    cat /proc/version
 
-Do not store custom changes inside build/
-without backing them up first.
-
-When switching between Docker and native builds,
-a full build without --prepared is recommended.
-
-## Integrity Verification
-
-SHA256 manifests are stored in checksums/.
-
-- downloads.sha256 — downloaded archives.
-- miaui.sha256 — upstream MiaUI patches and tools.
-- local.sha256 — additional patches and configuration.
-
-Integrity checks are performed automatically.
-
-After source preparation, the temporary kernel
-Git repository must contain 29 commits:
-
-- 1 original Linux source commit.
-- 26 original MiaUI patches.
-- 2 additional GarlicOS Enhanced patches.
-
-## Build Artifacts
-
-Main build artifacts are stored in output/.
-
-| File | Description |
-|---|---|
-| uImage-rg35xx | U-Boot kernel image |
-| zImage | Compressed ARM kernel image |
-| kernel.config | Final kernel configuration |
-| System.map | Kernel symbol table |
-| SHA256SUMS | Output file checksums |
-| configure.log | Configuration log |
-| build.log | Compilation log |
-
-External kernel modules (.ko) are located
-in the build/out/ working directory.
-
-Verify the build artifacts:
-
-    cd output
-    sha256sum -c SHA256SUMS
-
-The generated uImage uses:
-
-- Architecture: ARM.
-- Linux version: 3.10.37.
-- Load address: 0x8000.
-- Entry point: 0x8000.
-- U-Boot header: 64 bytes.
-
-Header and payload CRC32 integrity checks
-are performed automatically.
-
-## Comparative Build Validation
-
-Validation date: December 19, 2026.
-
-| Parameter | Test03 | WSL2 | Docker |
-|---|---:|---:|---:|
-| Ubuntu | 22.04 | 24.04 | 22.04 |
-| Linux | 3.10.37 | 3.10.37 | 3.10.37 |
-| Linaro GCC | 4.9.4 | 4.9.4 | 4.9.4 |
-| Kernel symbols | 43289 | 43289 | 43289 |
-| External modules | 53 | 53 | 53 |
-| uImage size, bytes | 3271528 | 3272224 | 3271512 |
-| Build time | — | 84 s | 117 s |
-
-Validation confirmed:
-
-- Byte-identical final kernel configurations.
-- Identical built-in module lists.
-- Identical kernel symbol names and types.
-- Identical external module lists for WSL2 and Docker.
-- Successful uImage header and CRC32 checks.
-- Successful SHA256 integrity checks.
-
-Final configuration SHA256 for all three builds:
-
-    75bd25333a3792190d1ec2460aaf3bd3dc0e7320077fcee6cec13e02d7b7cde3
-
-Build tests used 12 CPU threads.
-
-Bit-for-bit binary reproducibility is not claimed.
-Build timestamps, source paths and host tool versions
-may affect the resulting binary.
-
-Docker is recommended to reduce dependencies
-on the host build environment.
-
-## Kernel Deployment
-
-This toolkit builds the kernel and its modules.
-It does not create a complete firmware image.
-
-A compatible kernel.dtb must be obtained from
-the corresponding GarlicOS Enhanced PowerVR release.
-
-DTB compilation is outside the scope of this toolkit.
-
-Do not use arbitrary DTBs from other RG35XX models.
-
-Initial testing should be performed on a separate
-test microSD card with a backup of the working firmware.
-
-On December 19, 2026, both standalone kernel builds
-produced using Ubuntu 24.04 WSL2 and Docker Ubuntu 22.04
-were successfully tested on the original Anbernic RG35XX.
-
-Both kernels operate normally on physical hardware.
-
-## Project Scope
-
-This directory contains kernel modifications,
-configuration and build tooling.
-
-The following are separate firmware integration
-components rather than kernel modifications:
-
-- Unified hardware volume controller.
-- ALSA state restoration.
-- Shutdown procedure fixes.
-- GarlicOS binary menu patches.
-- Battery profiles and associated DTBs.
-
-## Working Directories
-
-The following directories are excluded from Git:
-
-- downloads/ — downloaded archives.
-- work/ — extracted MiaUI materials.
-- build/ — sources, compiler and intermediate files.
-- output/ — build artifacts.
-
-## Licensing and Acknowledgements
-
-Linux kernel source code is distributed under GPLv2,
-subject to individual component licensing.
-
-Third-party patches and tools retain their respective
-licenses and original authorship.
-
-Thanks to the Linux, s500 kernel, MiaUI, Koriki
-and GarlicOS developers for their source code,
-patches and support for the original Anbernic RG35XX.
+The expected version is Linux 3.10.37, build #13, root@rg35xx.

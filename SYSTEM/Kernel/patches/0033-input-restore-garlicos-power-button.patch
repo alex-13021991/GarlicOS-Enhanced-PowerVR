@@ -1,0 +1,58 @@
+From: RG35XX Kernel Development <build@localhost>
+Subject: [PATCH] input: restore GarlicOS legacy POWER button forwarding
+
+Restore KEY_POWER to BTN_Z forwarding reconstructed from the
+original GarlicOS 1.4.9 gpio_keys_polled.ko module.
+
+Report power button state changes through the legacy gamepad
+and synchronize them with the existing input event batch.
+
+Preserve GPIO mappings, polling interval, volume handling,
+hardware RESET and independent long-press POWER shutdown.
+
+diff --git a/drivers/input/keyboard/gpio_keys_polled.c b/drivers/input/keyboard/gpio_keys_polled.c
+--- a/drivers/input/keyboard/gpio_keys_polled.c
++++ b/drivers/input/keyboard/gpio_keys_polled.c
+@@ -96,8 +96,9 @@
+ 	{  73, BTN_THUMBR,     1 },
+ };
+ 
+-/** Last KEY_POWER value seen on any input device (atc260x_event); kept from the original, unused. */
++/** Last KEY_POWER value seen on any input device (atc260x_event); forwarded to the legacy gamepad. */
+ static int current_power_key_value;
++static int previous_power_key_value;
+ /** Buttons of the unused board revision set, ignored by the poll. */
+ static u32 bad_button_mask;
+ /** Set once the board revision is detected. */
+@@ -162,6 +163,7 @@
+ 	struct input_dev *input = dev->input;
+ 	u32 state = 0, changed;
+ 	int i, events = 0;
++	int power_key_value;
+ 
+ 	for (i = 0; i < pdata->nbuttons; i++)
+ 		if (!gpio_get_value(pdata->buttons[i].gpio))
+@@ -209,6 +211,14 @@
+ 		}
+ 	}
+ 
++	/* Restore original GarlicOS POWER-to-BTN_Z forwarding. */
++	power_key_value = ACCESS_ONCE(current_power_key_value);
++	if (power_key_value != previous_power_key_value) {
++		input_event(input, EV_KEY, BTN_Z, !!power_key_value);
++		previous_power_key_value = power_key_value;
++		events++;
++	}
++
+ 	if (events)
+ 		input_sync(input);
+ }
+@@ -395,7 +405,7 @@
+ 			input_set_capability(input, type, button->code);
+ 	}
+ 
+-	/* BTN_Z is advertised by GarlicOS, but has no mapped physical key. */
++	/* BTN_Z carries the physical POWER button in original GarlicOS. */
+ 	input_set_capability(input, EV_KEY, BTN_Z);
+ 	input_set_abs_params(input, ABS_X, -32768, 32767, 16, 128);
+ 	input_set_abs_params(input, ABS_Y, -32768, 32767, 16, 128);

@@ -40,7 +40,7 @@ test -f "$OUT/.config"
 test -x "$TC/bin/arm-linux-gnueabihf-gcc"
 test -f "$MIAUI/tools/mkuimage.py"
 
-test "$(git -C "$SRC" rev-list --count HEAD)" -eq 29
+test "$(git -C "$SRC" rev-list --count HEAD)" -eq 34
 test -z "$(git -C "$SRC" status --porcelain)"
 
 (
@@ -57,6 +57,7 @@ mkdir -p "$OUTPUT"
 
 export KBUILD_BUILD_USER
 export KBUILD_BUILD_HOST
+export KBUILD_BUILD_VERSION
 
 X=(
     ARCH=arm
@@ -89,6 +90,9 @@ echo "=== Verify required kernel options ==="
 for option in \
     CONFIG_SWAP=y \
     CONFIG_INPUT_JOYDEV=y \
+    CONFIG_INPUT_EVDEV=y \
+    CONFIG_KEYBOARD_GPIO_POLLED=y \
+    CONFIG_EXFAT_FS=y \
     CONFIG_ZSMALLOC=y \
     CONFIG_ZRAM=y \
     CONFIG_USB_STORAGE=y \

@@ -65,13 +65,15 @@ git am --keep-cr "${MIAUI_PATCHES[@]}"
 
 echo "=== Apply GarlicOS Enhanced patches ==="
 
-git am --keep-cr \
-    "$HERE"/patches/0027-*.patch \
-    "$HERE"/patches/0028-*.patch
+LOCAL_PATCHES=("$HERE"/patches/00{27..33}-*.patch)
+
+test "${#LOCAL_PATCHES[@]}" -eq 7
+
+git am --keep-cr "${LOCAL_PATCHES[@]}"
 
 echo "=== Verify patch history ==="
 
-test "$(git rev-list --count HEAD)" -eq 29
+test "$(git rev-list --count HEAD)" -eq 34
 test -z "$(git status --porcelain)"
 test ! -d .git/rebase-apply
 

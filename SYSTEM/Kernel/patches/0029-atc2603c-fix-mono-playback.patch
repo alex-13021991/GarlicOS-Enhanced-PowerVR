@@ -1,0 +1,30 @@
+From ec338061cf47d050e0c171ea3119187a4bc36283 Mon Sep 17 00:00:00 2001
+From: alex-13021991 <16184029+alex-13021991@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 09:03:05 +0500
+Subject: [PATCH] ASoC: atc2603c: restrict playback to stereo
+
+Fix mono playback running at twice the expected speed by advertising exactly two playback channels. ALSA plug handles mono-to-stereo conversion.
+
+Reconstructed from MiaUI 3.0.2 binary kernel (#27), documented as patch 0030. Capture capabilities remain unchanged.
+---
+ sound/soc/atc260x/atc2603c-codec/atc2603c-audio-codec.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/sound/soc/atc260x/atc2603c-codec/atc2603c-audio-codec.c b/sound/soc/atc260x/atc2603c-codec/atc2603c-audio-codec.c
+index ffe96c0a..947012d5 100755
+--- a/sound/soc/atc260x/atc2603c-codec/atc2603c-audio-codec.c
++++ b/sound/soc/atc260x/atc2603c-codec/atc2603c-audio-codec.c
+@@ -1891,8 +1891,8 @@ struct snd_soc_dai_driver codec_atc2603c_dai[] = {
+ 		.id = ATC2603C_AIF,
+ 		.playback = {
+ 			.stream_name = "AIF Playback",
+-			.channels_min = 1,
+-			.channels_max = 8,
++			.channels_min = 2,
++			.channels_max = 2,
+ 			.rates = ATC2603C_RATES,
+ 			.formats = ATC2603C_FORMATS,
+ 		},
+-- 
+2.43.0
+

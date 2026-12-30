@@ -1,0 +1,28 @@
+From 64a049ddc37ab64070856469e2daa6327365ce64 Mon Sep 17 00:00:00 2001
+From: alex-13021991 <16184029+alex-13021991@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 09:03:15 +0500
+Subject: [PATCH] input: gpio_keys_polled: reduce polling interval to 10 ms
+
+Increase RG35XX gamepad polling frequency from 50 Hz to 100 Hz.
+
+Reconstructed from MiaUI 3.0.2 binary kernel (#27), documented as patch 0031.
+---
+ drivers/input/keyboard/gpio_keys_polled.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/input/keyboard/gpio_keys_polled.c b/drivers/input/keyboard/gpio_keys_polled.c
+index 7a8deff0..6bfa8cc6 100644
+--- a/drivers/input/keyboard/gpio_keys_polled.c
++++ b/drivers/input/keyboard/gpio_keys_polled.c
+@@ -249,7 +249,7 @@ static struct gpio_keys_platform_data *gpio_keys_polled_get_devtree_pdata(struct
+ 
+ 	pdata->buttons = (struct gpio_keys_button *)(pdata + 1);
+ 	pdata->nbuttons = RG35XX_NBUTTONS;
+-	pdata->poll_interval = 20;
++	pdata->poll_interval = 10;
+ 	pdata->rep = 0;
+ 
+ 	for (i = 0; i < RG35XX_NBUTTONS; i++) {
+-- 
+2.43.0
+

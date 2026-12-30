@@ -1,0 +1,259 @@
+From 6b6146f42067651fb3e31a4439caa1d472f8b81d Mon Sep 17 00:00:00 2001
+From: kernel-rg35xx <build@localhost>
+Date: Tue, 29 Dec 2026 21:41:46 +0500
+Subject: [PATCH] atc2603c: enter S4 on 8-second POWER hold while preserving
+ RESET wakeup
+
+REFERENCE DOCUMENTATION
+=======================
+
+Manufacturer: Actions (Zhuhai) Technology Co., Ltd.
+Document: ATC2603C DATASHEET
+Version: 2.1
+Copyright: 2014-2015
+Language: English
+Document length: 141 PDF pages
+
+Source URL:
+https://gzhls.at/blob/ldb/5/c/d/b/00dd50e8c9ee3e48a570248c8c6f5ebc6fda.pdf
+
+Direct page reference:
+https://gzhls.at/blob/ldb/5/c/d/b/00dd50e8c9ee3e48a570248c8c6f5ebc6fda.pdf#page=60
+
+EXACT REGISTER LOCATION
+=======================
+
+Printed page: 50
+PDF page: 60 of 141 (one-based numbering)
+PDF page index: 59 (zero-based numbering)
+
+Section: 7.4.6
+Section title: PMU_SYS_CTL5
+Register: PMU_SYS_CTL5
+Power domain: RTCVDD
+Register offset: 0x05
+Register default value: 0x0180
+
+The relevant table is located in the lower half of the page,
+immediately below section 7.4.5 (PMU_SYS_CTL4).
+
+The required field is the third data row from the top of the
+PMU_SYS_CTL5 register table, excluding the column header.
+
+Table row order:
+
+    Row 1    Bit 15       OVSD_EN
+    Row 2    Bits 14:11   Reserved
+    Row 3    Bit 10       ONOFF_8S_SEL    <-- this implementation
+    Row 4    Bit 9        REMCON_DECT_EN
+    Row 5    Bit 8        VBUSWKDTEN
+    Row 6    Bit 7        WALLWKDTEN
+
+Field name: ONOFF_8S_SEL
+Bit position: 10
+Bit mask: 0x0400 (1U << 10)
+Access: Read/Write
+Reset value: 0
+
+Original English description of the two selectable states:
+
+    0: reset after long press, then restart
+    1: reset after long press, then shut down and enter S4
+
+RELATED REGISTER SETTINGS
+=========================
+
+Section 7.4.1 - PMU_SYS_CTL0
+Printed page 45, PDF page 55.
+
+Bit 6, RESET_WK_EN, controls automatic wake-up following
+a hardware reset. This setting is shared by the physical
+P_RESET button and the standard ONOFF long-press reset path.
+
+Section 7.4.3 - PMU_SYS_CTL2
+Printed pages 47-48, PDF pages 57-58.
+
+Bit 9, ONOFF_PRESS_Reset_EN, enables the hardware reset
+mechanism associated with holding the POWER button.
+
+Bits 8:7, ONOFF_RESET_TIME_SEL, select the hardware timeout:
+
+    00 =  6 seconds
+    01 =  8 seconds
+    10 = 10 seconds
+    11 = 12 seconds
+
+The original RG35XX configuration already selects 8 seconds.
+This patch preserves that configuration.
+
+BACKGROUND
+==========
+
+The original GarlicOS 1.4.9 kernel enables RESET wake-up.
+Both the physical RESET button and an 8-second POWER hold
+therefore restart the console under the tested conditions.
+
+Patch 0018 in the inherited MiaUI kernel patch series disables
+RESET wake-up while the system is running. This allows a
+forced POWER shutdown but also causes the physical RESET
+button to leave the console powered off.
+
+Patch 0031 restores RESET wake-up to recover the intended
+emergency reboot functionality of the physical RESET button.
+
+This patch (0032) uses the dedicated ATC2603C ONOFF_8S_SEL
+field to select S4 shutdown specifically for an 8-second
+POWER hold, while retaining hardware RESET wake-up.
+
+IMPLEMENTATION
+==============
+
+Source file: drivers/mfd/atc260x-pm.c
+Function: atc260x_pm_probe()
+
+The register is configured after WALL/VBUS wake-up
+initialization.
+
+The implementation is restricted to ATC2603C devices.
+
+Only bit 10 of PMU_SYS_CTL5 is modified through
+atc260x_reg_setbits(). All unrelated register bits are
+preserved.
+
+The register is read back to verify the requested setting.
+Write failures, read failures and verification failures
+are reported through the kernel log.
+
+A configuration failure does not abort PMIC initialization.
+
+The existing ATC2603A touch-panel detection definition also
+uses bit 10 of its corresponding register. Its meaning is
+different and must not be reused for the ATC2603C.
+
+No changes are made to the charging algorithm, battery gauge,
+POWER key timing, physical RESET input or userspace shutdown
+handling.
+
+HARDWARE VALIDATION
+===================
+
+Validation date: 2026-12-29
+Device: Anbernic RG35XX (original 2022 hardware)
+PMIC: Actions ATC2603C
+Reported PMIC revision: 1
+Kernel: Linux 3.10.37
+Project: GarlicOS Enhanced PowerVR
+Release target: v0.20
+Compiler: Linaro GCC 4.9.4
+
+Register values observed on the physical device:
+
+                       Before 0032    After 0032
+
+    PMU_SYS_CTL0          0xe0cb         0xe0cb
+    PMU_SYS_CTL2          0x1a82         0x1a82
+    PMU_SYS_CTL5          0x0080         0x0480
+
+Expected register operation:
+
+    0x0080 | 0x0400 = 0x0480
+
+The value 0x0080 is the observed runtime configuration
+before this patch, distinct from the datasheet register
+reset value of 0x0180.
+
+Kernel log observed during hardware validation:
+
+    RG35XX: POWER 8s -> S4, SYS_CTL5=0x0480
+
+Physical button tests:
+
+    RESET button:
+        Immediate hardware reboot.
+        Result: PASS
+
+    POWER button held for 8 seconds:
+        Forced shutdown without automatic restart.
+        Result: PASS
+
+The behavior was verified on the original RG35XX running
+the v0.20 validation build with patches 0031 and 0032.
+
+A deliberately induced complete kernel lockup was not tested.
+Operation with every possible external power source and
+hardware revision has not been independently validated.
+
+MAINTENANCE NOTES
+=================
+
+Keep patch 0031 and patch 0032 together when maintaining
+the current hardware button behavior.
+
+Do not disable RESET_WK_EN as a substitute for
+ONOFF_8S_SEL.
+
+Preserve the existing ONOFF_RESET_TIME_SEL configuration
+unless a different hardware timeout is explicitly required.
+
+The hardware timeout is an emergency shutdown mechanism.
+It does not perform an orderly filesystem shutdown.
+
+---
+ drivers/mfd/atc260x-pm.c | 34 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 34 insertions(+)
+
+diff --git a/drivers/mfd/atc260x-pm.c b/drivers/mfd/atc260x-pm.c
+index 6e25f61..c068a89 100755
+--- a/drivers/mfd/atc260x-pm.c
++++ b/drivers/mfd/atc260x-pm.c
+@@ -55,6 +55,9 @@
+ /* ATC2603C_PMU_SYS_CTL3 register bits */
+ #define ATC2603C_S2S3TOS1_TIMER_EN      (1 << 9)
+ 
++/* ATC2603C PMU_SYS_CTL5, datasheet v2.1, section 7.4.6 */
++#define ATC2603C_SYS_CTL5_ONOFF_8S_SEL (1U << 10)
++
+ /* ATC2603A_PMU_SYS_CTL5 register bits */
+ #define PMU_SYS_CTL5_DETECT_MASK        (0xf << 7)
+ 
+@@ -1405,6 +1408,37 @@ static int atc260x_pm_probe(struct platform_device *pdev)
+ 		/* not serious error, keep going. */
+ 	}
+ 
++	/*
++	 * RG35XX: enter S4 after an 8-second POWER hold.
++	 * Preserve hardware RESET wake-up for emergency reboot.
++	 * ATC2603C datasheet v2.1, section 7.4.6.
++	 */
++	if (atc260x_pm->pmic_type == ATC260X_ICTYPE_2603C) {
++		int ctl5;
++
++		ret = atc260x_reg_setbits(atc260x,
++				ATC2603C_PMU_SYS_CTL5,
++				ATC2603C_SYS_CTL5_ONOFF_8S_SEL,
++				ATC2603C_SYS_CTL5_ONOFF_8S_SEL);
++		if (ret) {
++			dev_err(atc260x_pm->dev,
++				"Failed to set ONOFF_8S_SEL: %d\n", ret);
++		} else {
++			ctl5 = atc260x_reg_read(atc260x,
++					ATC2603C_PMU_SYS_CTL5);
++			if (ctl5 < 0)
++				dev_err(atc260x_pm->dev,
++					"Failed to read SYS_CTL5: %d\n", ctl5);
++			else if (!(ctl5 & ATC2603C_SYS_CTL5_ONOFF_8S_SEL))
++				dev_err(atc260x_pm->dev,
++					"ONOFF_8S_SEL verification failed\n");
++			else
++				dev_info(atc260x_pm->dev,
++					"RG35XX: POWER 8s -> S4, SYS_CTL5=0x%04x\n",
++					ctl5);
++		}
++	}
++
+ 	/* get get_wakeup_flag */
+ 	ret = _atc260x_pm_get_wakeup_flag_inner(atc260x_pm);
+ 	if (ret) {
+-- 
+2.43.0
+
